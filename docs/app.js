@@ -323,7 +323,7 @@ function abaVoos() {
       <div class="kv">${d.terminal ? `<span>Terminal <b>${esc(d.terminal)}</b></span>` : ''}${d.assento ? `<span>Assentos <b>${esc(d.assento)}</b></span>` : ''}${d.localizador ? `<span>Reserva <b>${esc(d.localizador)}</b></span>` : ''}${d.bagagem ? `<span>🧳 ${esc(d.bagagem)}</span>` : ''}${!(d.valor || d.milhas) && d.localizador && voos.some(x => x.it !== v.it && x.it.dados.localizador === d.localizador && (x.it.dados.valor || x.it.dados.milhas)) ? `<span class="pilula p-ok">✔ incluído na reserva ${esc(d.localizador)}</span>` : ''}${(d.valor || d.milhas) ? `<span><b>${esc(valorDe(v.it))}</b> (casal, reserva inteira)${d.milhas ? ` · ${Number(d.milhas).toLocaleString('pt-BR')} milhas × R$ ${milheiro()} + taxa ${fmt(d.taxa || 0)}` : ''}</span>` : ''}</div>
       ${(!o || !de) ? `<p class="dica">⚠️ Não conheço o fuso de ${esc(!o ? d.origem : d.destino)}: os horários aparecem como estão, sem converter.</p>` : ''}
       ${d.notas ? `<p class="mut" style="margin:4px 0 0;white-space:pre-wrap">${esc(d.notas)}</p>` : ''}
-      <div class="acoes"><a class="botao fantasma pq" target="_blank" rel="noopener" href="https://www.google.com/search?q=${encodeURIComponent('salas vip aeroporto ' + (d.origem || ''))}">🛋️ Salas VIP em ${esc((d.origem || '').toUpperCase())}</a></div>
+      ${(V.dados.vip || {})[(d.origem || '').toUpperCase()] ? `<details class="vipbox"><summary>🛋️ Salas VIP em ${esc((d.origem || '').toUpperCase())}</summary><p>${esc(V.dados.vip[(d.origem || '').toUpperCase()])}</p></details>` : `<div class="acoes"><a class="botao fantasma pq" target="_blank" rel="noopener" href="https://www.google.com/search?q=${encodeURIComponent('salas vip aeroporto ' + (d.origem || ''))}">🛋️ Salas VIP em ${esc((d.origem || '').toUpperCase())}</a></div>`}
       ${botoesItem(v.it)}</article>`;
     const prox = voos[i + 1];
     if (prox && v.c && prox.p && grupo(prox) === g && (prox.it.dados.origem || '').toUpperCase() === (d.destino || '').toUpperCase()) {
@@ -335,7 +335,7 @@ function abaVoos() {
         html += `<div class="conexao"><span class="pilula ${mt ? 'p-perigo' : curta ? 'p-alerta' : 'p-mar'}">Conexão em ${esc((d.destino || '').toUpperCase())}: ${duracao(gap)}</span>
           ${mt ? ' <b>muito curta!</b>' : curta ? ' atenção, é curta' : ''}
           ${entraEUA ? '<div class="dica">🇺🇸 Primeira entrada nos EUA: tem imigração, retirar e despachar as malas de novo. Contem com 2h a 2h30.</div>' : ''}
-          ${gap >= 120 ? `<div class="dica">🛋️ Dá tempo de sala VIP. ${vip ? esc(vip) : `<a target="_blank" rel="noopener" href="https://www.google.com/search?q=${encodeURIComponent('salas vip aeroporto ' + d.destino)}">Ver salas VIP em ${esc(d.destino)}</a>`}</div>` : ''}</div>`;
+          ${gap >= 120 ? `<div class="dica">🛋️ Dá tempo de sala VIP. ${vip ? 'As salas que vocês podem usar estão no cartão do próximo voo, logo abaixo ↓' : `<a target="_blank" rel="noopener" href="https://www.google.com/search?q=${encodeURIComponent('salas vip aeroporto ' + d.destino)}">Ver salas VIP em ${esc(d.destino)}</a>`}</div>` : ''}</div>`;
       }
     }
   });
@@ -502,7 +502,7 @@ async function abaMais() {
     <form id="convForm" class="linha"><input id="convEmail" type="email" placeholder="E-mail da tua namorada" aria-label="E-mail para convidar" required style="flex:3 1 200px"><button style="flex:1 1 100px">Convidar</button></form>
     ${(conv || []).length ? `<p class="dica">Convite pendente: ${conv.map(c => esc(c.email)).join(', ')}. Quando ela criar a conta com esse e-mail, a viagem aparece pra ela.</p>` : ''}</div>
   <div class="cartao" style="margin-top:12px"><h3>🛋️ Salas VIP</h3><p class="dica" style="margin-top:0">Anote as salas VIP que vocês podem usar em cada aeroporto (cartão de crédito, LoungeKey, Priority Pass…). Aparece nas conexões.</p>
-    ${aeros.length ? aeros.map(c => `<label for="vip-${c}">${c}${AEROPORTOS[c] ? ' · ' + esc(AEROPORTOS[c][1]) : ''}</label><input id="vip-${c}" data-vip="${c}" value="${esc(vip[c] || '')}" placeholder="Ex.: Sala VIP W Premium (Terminal 3) · Priority Pass">`).join('') + '<div class="acoes"><button class="pq" id="salvaVip">Salvar salas VIP</button></div>' : '<p class="mut">Adicione os voos primeiro.</p>'}</div>`;
+    ${aeros.length ? aeros.map(c => `<label for="vip-${c}">${c}${AEROPORTOS[c] ? ' · ' + esc(AEROPORTOS[c][1]) : ''}</label><textarea id="vip-${c}" data-vip="${c}" rows="4" placeholder="Ex.: Sala VIP W Premium (Terminal 3) · Priority Pass">${esc(vip[c] || '')}</textarea>`).join('') + '<div class="acoes"><button class="pq" id="salvaVip">Salvar salas VIP</button></div>' : '<p class="mut">Adicione os voos primeiro.</p>'}</div>`;
   $('edV').onclick = () => formViagem(V);
   $('capaArq').onchange = async e => { const f = e.target.files[0]; if (!f) return; $('capaMsg').textContent = 'Enviando…';
     const caminho = `${V.id}/capa-${crypto.randomUUID()}.${(f.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg')}`;
