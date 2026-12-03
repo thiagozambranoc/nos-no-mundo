@@ -366,7 +366,7 @@ async function abaDocs() {
   const salvos = new Set(JSON.parse(localStorage.getItem('docsOffline') || '[]'));
   tela.innerHTML = `<div class="cab"><h2>Documentos</h2><button id="addDoc">+ Documento</button></div>
   <p class="dica">Vouchers, passagens, reservas, seguro, passaporte… Toque em <b>📥 Guardar no celular</b> para abrir mesmo sem internet lá fora.</p>
-  <div class="lista">${docs.length ? docs.map(it => { const d = it.dados; return `<article class="cartao item"><div class="par"><b>📄 ${esc(d.nome)}</b><span class="pilula">${esc(d.categoria || 'Outro')}</span></div>
+  <div class="lista">${docs.length ? docs.map(it => { const d = it.dados; return `<article class="cartao item"><div class="par"><b>📄 ${esc(d.nome)}</b><span class="pilula">${esc(d.categoria || 'Outro')}</span></div>${d.notas ? `<p class="mut" style="margin:4px 0 0;white-space:pre-wrap;font-size:14px">${esc(d.notas).replace(/(\+\d[\d ]{8,}\d|0800[\d ]{6,}\d)/g, m => `<a href="tel:${m.replace(/ /g, '')}">${m}</a>`)}</p>` : ''}
     <div class="acoes"><button class="pq" data-abrir="${it.id}">Abrir</button><button class="fantasma pq" data-off="${it.id}">${salvos.has(it.id) ? '✅ No celular' : '📥 Guardar no celular'}</button><button class="fantasma pq" data-del="${it.id}">Apagar</button></div></article>`; }).join('') : '<div class="cartao vazio">Nenhum documento ainda.</div>'}</div>
   <input type="file" id="arqDoc" hidden accept="application/pdf,image/*">`;
   $('addDoc').onclick = () => formDoc();
