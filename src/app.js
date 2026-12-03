@@ -279,7 +279,12 @@ function abaVoos() {
   const voos = doTipo('voo').map(it => ({ it, p: paraUTC(it.dados.partida, fuso(it.dados.origem)), c: paraUTC(it.dados.chegada, fuso(it.dados.destino)) })).sort((a, b) => (a.p || 0) - (b.p || 0));
   let html = `<div class="cab"><h2>Voos</h2><button data-novo="voo">+ Voo</button></div><div class="lista">`;
   if (!voos.length) html += '<div class="cartao vazio">Nenhum voo ainda. Adicione cada trecho separado (ex.: GRU → JFK) e eu calculo as conexões.</div>';
+  const grupo = v => { const dt = (v.it.dados.partida || '').slice(0, 10); if (!dt || !V.inicio || !V.fim) return ''; const ini = new Date(V.inicio + 'T12:00:00'), fim = new Date(V.fim + 'T12:00:00'), x = new Date(dt + 'T12:00:00');
+    return x <= new Date(+ini + 2 * 864e5) ? 'ida' : x >= new Date(+fim - 2 * 864e5) ? 'volta' : 'durante'; };
+  const TIT = { ida: '🛫 Ida', durante: '🔁 Durante a viagem', volta: '🛬 Volta' };
+  let ultimoGrupo = null;
   voos.forEach((v, i) => {
+    const g = grupo(v); if (g && g !== ultimoGrupo) { const doG = voos.filter(x => grupo(x) === g); html += `<div class="secao"><h3>${TIT[g]}</h3><span class="mut">${doG.length} ${doG.length > 1 ? 'voos' : 'voo'} · ${dataBR(doG[0].it.dados.partida)}${doG.length > 1 ? ' a ' + dataBR(doG[doG.length - 1].it.dados.chegada || doG[doG.length - 1].it.dados.partida) : ''}</span></div>`; ultimoGrupo = g; }
     const d = v.it.dados, o = AEROPORTOS[(d.origem || '').toUpperCase()], de = AEROPORTOS[(d.destino || '').toUpperCase()];
     const dur = v.p && v.c ? (v.c - v.p) / 60000 : null;
     html += `<article class="cartao item voo"><span class="mut">${esc(d.companhia || '')} ${esc(d.numero || '')} · ${d.partida ? diaLongo(d.partida.slice(0, 10)) : ''}</span>
@@ -292,7 +297,7 @@ function abaVoos() {
       <div class="acoes"><a class="botao fantasma pq" target="_blank" rel="noopener" href="https://www.google.com/search?q=${encodeURIComponent('salas vip aeroporto ' + (d.origem || ''))}">🛋️ Salas VIP em ${esc((d.origem || '').toUpperCase())}</a></div>
       ${botoesItem(v.it)}</article>`;
     const prox = voos[i + 1];
-    if (prox && v.c && prox.p && (prox.it.dados.origem || '').toUpperCase() === (d.destino || '').toUpperCase()) {
+    if (prox && v.c && prox.p && grupo(prox) === g && (prox.it.dados.origem || '').toUpperCase() === (d.destino || '').toUpperCase()) {
       const gap = (prox.p - v.c) / 60000;
       if (gap > 0 && gap < 24 * 60) {
         const entraEUA = de && de[5] === 'US' && o && o[5] !== 'US';

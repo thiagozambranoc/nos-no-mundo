@@ -126,3 +126,6 @@ body.inicio #topo span{font:italic 600 18px Fraunces,Georgia,serif;color:var(--s
 .pct{font:700 18px Fraunces,serif;color:var(--sol2);min-width:56px;text-align:right}.pct.estourou{color:var(--perigo)}
 
 .lin2{padding:6px 0;border-top:1px solid var(--linha);font-size:15px}.vt{font:700 20px Fraunces,serif;color:var(--sol2)}
+
+.secao{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:10px 2px -2px;padding-bottom:6px;border-bottom:1px solid var(--linha)}.secao h3{margin:0;font-size:22px}
+.lista>.secao:first-child{margin-top:0}
