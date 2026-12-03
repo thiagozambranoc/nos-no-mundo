@@ -140,3 +140,6 @@ body.inicio #topo span{font:italic 600 18px Fraunces,Georgia,serif;color:var(--s
 
 .pino{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#ffe08a,#e0a63a);color:#1a1205;font:800 14px Inter,sans-serif;display:grid;place-items:center;border:2px solid #000;box-shadow:0 0 0 2px #ffd84d66}
 .parada .num{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--ouro);color:#1a1205;font:800 12px Inter}
+
+.barra i.dolar{background:linear-gradient(90deg,#3f9b5a,#8fe0a0)}
+.acoes-mini{display:flex;gap:6px;flex-shrink:0;align-self:center}.acoes-mini button{width:42px;padding:0}

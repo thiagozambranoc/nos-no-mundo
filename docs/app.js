@@ -155,11 +155,12 @@ function formViagem(v) {
     <label for="fDest">Destino</label><input id="fDest" value="${esc(v?.destino || '')}" placeholder="Ex.: Nova York, EUA">
     <div class="duas"><div><label for="fIni">Ida</label><input id="fIni" type="date" required value="${esc(v?.inicio || '')}"></div><div><label for="fFim">Volta</label><input id="fFim" type="date" required value="${esc(v?.fim || '')}"></div></div>
     <div class="duas"><div><label for="fOrc">Orçamento total (R$)</label><input id="fOrc" type="number" inputmode="decimal" value="${esc(d.orcamento || '')}"></div><div><label for="fCot">Dólar hoje (R$)</label><input id="fCot" type="number" step="0.01" inputmode="decimal" value="${esc(d.cotacao || '5.50')}"></div></div>
+    <label for="fMeta">Meta de dólar para levar (US$, o casal)</label><input id="fMeta" type="number" inputmode="decimal" placeholder="Ex.: 5000" value="${esc(d.meta_usd || '')}">
     <label for="fMil">Custo do milheiro (R$ por 1.000 milhas)</label><input id="fMil" type="number" step="0.5" inputmode="decimal" value="${esc(d.milheiro || 17)}">
     <label for="fEmoji">Ícone</label><select id="fEmoji">${EMOJIS.map(e => `<option${e === (d.emoji || '🗽') ? ' selected' : ''}>${e}</option>`).join('')}</select>
     <div class="rodape"><button type="button" class="fantasma" value="x">Cancelar</button><button type="submit" value="ok">${v ? 'Salvar' : 'Criar viagem'}</button></div>
     ${v ? '<p style="margin-top:18px"><button type="button" class="fantasma pq" id="apagarV">Apagar esta viagem</button></p>' : ''}`, async () => {
-    const reg = { nome: $('fNome').value.trim(), destino: $('fDest').value.trim(), inicio: $('fIni').value, fim: $('fFim').value, dados: { ...(v ? {} : (fotoCasal() ? { foto: fotoCasal() } : {})), ...d, orcamento: Number($('fOrc').value) || null, cotacao: Number($('fCot').value) || 5.5, milheiro: Number($('fMil').value) || 17, emoji: $('fEmoji').value } };
+    const reg = { nome: $('fNome').value.trim(), destino: $('fDest').value.trim(), inicio: $('fIni').value, fim: $('fFim').value, dados: { ...(v ? {} : (fotoCasal() ? { foto: fotoCasal() } : {})), ...d, orcamento: Number($('fOrc').value) || null, cotacao: Number($('fCot').value) || 5.5, milheiro: Number($('fMil').value) || 17, meta_usd: Number($('fMeta').value) || null, emoji: $('fEmoji').value } };
     if (!reg.nome) return false;
     const r = v ? await sb.from('viagens').update(reg).eq('id', v.id).select().single() : await sb.from('viagens').insert(reg).select().single();
     if (r.error) { alert('Não salvou: ' + r.error.message); return false; }
@@ -197,7 +198,7 @@ function balde(it) {
 }
 function totaisGastos() {
   const t = { antes: 0, falta: 0, la: 0, linhas: { antes: [], falta: [], la: [] } };
-  itens.filter(i => i.tipo !== 'documento').forEach(it => {
+  itens.filter(i => i.tipo !== 'documento' && i.tipo !== 'cambio').forEach(it => {
     const v = it.tipo === 'gasto' ? emReal(it.dados.valor, it.dados.moeda) : valorItem(it);
     if (v) { const b = balde(it); t[b] += v; t.linhas[b].push([it, v]); }
     const tx = emReal(it.dados.taxa_local, it.dados.moeda);
@@ -341,8 +342,18 @@ function abaPasseios() {
 }
 
 /* ---- Gastos ---- */
-const NOME_TIPO = { voo: '✈️', hospedagem: '🏨', carro: '🚗', passeio: '🎟️', evento: '📍', gasto: '💳' };
+const NOME_TIPO = { cambio: '💵', voo: '✈️', hospedagem: '🏨', carro: '🚗', passeio: '🎟️', evento: '📍', gasto: '💳' };
 const nomeItem = it => { const d = it.dados; return it.tipo === 'voo' ? `Voo ${d.origem}→${d.destino}${d.localizador ? ' · ' + d.localizador : ''}` : d.nome || d.titulo || d.descricao || d.locadora || 'Item'; };
+function metaDolarHTML() {
+  const meta = Number(V.dados.meta_usd) || 0, cs = doTipo('cambio').sort((a, b) => (b.dados.data || '').localeCompare(a.dados.data || ''));
+  const usd = cs.reduce((s, c) => s + (Number(c.dados.usd) || 0), 0), brl = cs.reduce((s, c) => s + (Number(c.dados.reais) || 0), 0);
+  const p = meta ? usd / meta * 100 : 0, media = usd && brl ? brl / usd : 0, us = v => fmt(v, 'USD');
+  return `<section class="cartao" style="margin-top:12px"><div class="par"><span>🎯 Meta de dólar ${meta ? us(meta) : ''}</span><b>${!meta ? '' : usd >= meta ? 'meta batida! 🎉' : 'faltam ' + us(meta - usd)}</b></div>
+  ${meta ? `<div class="barralinha"><div class="barra" role="img" aria-label="${Math.round(p)}% da meta de dólar"><i class="dolar" style="width:${Math.min(100, p)}%"></i></div><b class="pct">${p.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%</b></div>` : '<p class="dica">Defina a meta em ⚙️ Viagem → Editar dados.</p>'}
+  <p class="dica" style="margin-top:0">${usd ? `Já compraram <b>${us(usd)}</b>${brl ? ` por <b>${fmt(brl)}</b> · média <b>R$ ${media.toFixed(2).replace('.', ',')}</b> por dólar` : ''}.` : 'Nenhuma compra de dólar registrada ainda.'} Comprar dólar não conta como gasto: é o dinheiro que vocês levam.</p>
+  ${cs.map(c => { const d = c.dados; return `<div class="par lin2"><span>💵 <b>${us(d.usd)}</b>${d.reais ? ` <span class="mut">por ${fmt(d.reais)} (R$ ${(d.reais / d.usd).toFixed(2).replace('.', ',')})</span>` : ''}<br><span class="mut">${d.data ? dataBR(d.data) : ''}${d.onde ? ' · ' + esc(d.onde) : ''}${d.quem ? ' · ' + esc(d.quem) : ''}</span></span><span class="acoes-mini"><button class="fantasma pq" data-ed="${c.id}" aria-label="Editar compra">✏️</button><button class="fantasma pq" data-del="${c.id}" aria-label="Apagar compra">🗑️</button></span></div>`; }).join('')}
+  <div class="acoes" style="margin-top:10px"><button class="pq" data-novo="cambio">+ Registrar compra de dólar</button></div></section>`;
+}
 function abaGastos() {
   const t = totaisGastos(), orc = Number(V.dados.orcamento) || 0, pct = orc ? Math.min(100, t.total / orc * 100) : 0, total = t.total;
   const bloco = (k, tit, sub) => { const L = t.linhas[k].sort((a, b) => b[1] - a[1]);
@@ -351,6 +362,7 @@ function abaGastos() {
   tela.innerHTML = `<div class="cab"><h2>Gastos</h2><button data-novo="gasto">+ Gasto</button></div>
   <div class="tot"><div class="cartao"><span class="mut">✅ Gastos antes</span><b>${fmt(t.antes)}</b><span class="dica" style="margin:0">já pago</span></div><div class="cartao"><span class="mut">⏳ Falta pagar</span><b>${fmt(t.falta)}</b><span class="dica" style="margin:0">até a viagem</span></div><div class="cartao"><span class="mut">🗽 Gastos lá</span><b>${fmt(t.la)}</b><span class="dica" style="margin:0">na viagem</span></div><div class="cartao"><span class="mut">Total</span><b>${fmt(total)}</b><span class="dica" style="margin:0">≈ ${fmt(total / cot(), 'USD')}</span></div></div>
   ${orc ? `<div class="cartao" style="margin-top:12px"><div class="par"><span>Orçamento ${fmt(orc)}</span><b>${total > orc ? 'passou ' + fmt(total - orc) : 'sobram ' + fmt(orc - total)}</b></div><div class="barralinha"><div class="barra" role="img" aria-label="${Math.round(total / orc * 100)}% do orçamento"><i class="${total > orc ? 'estourou' : ''}" style="width:${pct}%"></i></div><b class="pct${total > orc ? ' estourou' : ''}">${(total / orc * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%</b></div></div>` : '<p class="dica">Dica: defina o orçamento no Resumo.</p>'}
+  ${metaDolarHTML()}
   ${bloco('antes', '✅ Gastos antes', 'O que já está pago.')}
   ${bloco('falta', '⏳ Falta pagar até a viagem', 'Reservado, mas ainda não pago.')}
   ${bloco('la', '🗽 Gastos lá', 'Taxas cobradas no local e o que vocês gastarem na viagem.')}
@@ -483,7 +495,7 @@ async function abaMais() {
 }
 
 /* ---------- formulários ---------- */
-const TITULOS = { voo: 'voo', hospedagem: 'hospedagem', passeio: 'passeio', evento: 'programação', gasto: 'gasto', carro: 'aluguel de carro' };
+const TITULOS = { cambio: 'compra de dólar', voo: 'voo', hospedagem: 'hospedagem', passeio: 'passeio', evento: 'programação', gasto: 'gasto', carro: 'aluguel de carro' };
 function campoHTML([k, rot, tp, extra], d) {
   const v = d[k] ?? '', id = 'c_' + k;
   if (tp === 'textarea') return `<label for="${id}">${rot}</label><textarea id="${id}">${esc(v)}</textarea>`;
@@ -500,7 +512,7 @@ function formItem(tipo, it, dia) {
     <datalist id="lista-iata">${Object.entries(AEROPORTOS).map(([c, a]) => `<option value="${c}">${a[0]} · ${a[1]}</option>`).join('')}</datalist>
     <div class="rodape"><button type="button" class="fantasma" value="x">Cancelar</button><button type="submit" value="ok">Salvar</button></div>`, async () => {
     const novo = {};
-    CAMPOS[tipo].forEach(([k, , tp]) => { const el = $('c_' + k); if (!el) return; novo[k] = tp === 'check' ? el.checked : tp === 'valor' ? (el.value ? Number(el.value) : null) : tp === 'iata' ? el.value.trim().toUpperCase() : el.value.trim(); });
+    CAMPOS[tipo].forEach(([k, , tp]) => { const el = $('c_' + k); if (!el) return; novo[k] = tp === 'check' ? el.checked : (tp === 'valor' || tp === 'number') ? (el.value ? Number(el.value) : null) : tp === 'iata' ? el.value.trim().toUpperCase() : el.value.trim(); });
     if ($('c_moeda')) novo.moeda = $('c_moeda').value;
     if (tipo === 'gasto' && !novo.situacao) novo.situacao = 'Pago';
     await salvarItem(tipo, { ...(it ? it.dados : {}), ...novo }, it && it.id);

@@ -90,6 +90,10 @@ const CAMPOS = {
     ['reserva', 'Código da reserva', 'text'], ['valor', 'Valor total', 'valor'], ['pagamento', 'Pagamento', 'select', ['Pago', 'Pagar até a viagem', 'Pagar lá']], ['pagar_ate', 'Pagar até (se ainda não pagou)', 'date'],
     ['taxa_local', 'Taxas cobradas lá (mesma moeda)', 'number'], ['notas', 'Observações', 'textarea'], ['aviso', '⚠️ Aviso importante (aparece em destaque)', 'text'],
   ],
+  cambio: [
+    ['data', 'Dia da compra', 'date'], ['usd', 'Quantos dólares (US$)', 'number', 'Ex.: 1000'], ['reais', 'Quanto pagou em reais (R$)', 'number', 'Ex.: 5650'],
+    ['onde', 'Onde comprou', 'text', 'Ex.: casa de câmbio, banco, Wise'], ['quem', 'Quem comprou', 'select', ['Thiago', 'Marina', 'Os dois']], ['notas', 'Observações', 'textarea'],
+  ],
 };
 const DOC_CATEGORIAS = ['Passagem', 'Hospedagem', 'Aluguel de carro', 'Seguro viagem', 'Passaporte / visto', 'Ingresso', 'Outro'];
 const EMOJIS = ['🗽', '🏖️', '🏔️', '🗼', '🏛️', '🌴', '🎡', '🏙️', '🌋', '🛳️', '🌎', '❄️'];
