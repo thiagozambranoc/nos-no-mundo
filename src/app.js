@@ -129,6 +129,28 @@ async function geocodificar(endereco) {
 }
 
 /* ---------- tela inicial: viagens ---------- */
+/* ---- Notificações (contagem diária para as viagens) ---- */
+const VAPID_PUB = 'BAOXO5C5J0Lwuzbdgvo19pMwbmnMwW07XujDA6Hxt-gNhMX2FHZE30p_5GI5btvBmgH9WeJ7_CD9yBZ8gqdMK_0';
+const b64u = t => { const p = '='.repeat((4 - t.length % 4) % 4), r = atob((t + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(r, c => c.charCodeAt(0)); };
+function avisosHTML() {
+  if (!('Notification' in window) || !('serviceWorker' in navigator)) return `<div class="cartao avisos"><b>🔔 Contagem da viagem</b><p class="dica" style="margin:4px 0 0">Para receber os avisos no iPhone, adicione o app à Tela de Início (Compartilhar → Adicionar à Tela de Início) e abra por lá.</p></div>`;
+  if (Notification.permission === 'granted' && localStorage.getItem('nnmPush')) return '';
+  return `<div class="cartao avisos"><b>🔔 Contagem da viagem</b><p class="dica" style="margin:4px 0 8px">Todo dia às 11h, quando faltarem 90 dias ou menos: "faltam X dias" e uma dica para ir se preparando.</p><button class="pq" id="ativarPush">Ativar notificações</button> <span class="mut" id="pushMsg" role="status"></span></div>`;
+}
+async function ativarPush() {
+  const msg = $('pushMsg');
+  try {
+    msg.textContent = 'Ativando…';
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') { msg.textContent = 'Bloqueado. Libere em Ajustes → Notificações → Nós no Mundo.'; return; }
+    const reg = await navigator.serviceWorker.ready;
+    const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(VAPID_PUB) });
+    const j = sub.toJSON();
+    const { error } = await sb.from('push_inscricoes').upsert({ endpoint: j.endpoint, inscricao: j, aparelho: navigator.userAgent.slice(0, 120), desativado: false });
+    if (error) throw error;
+    localStorage.setItem('nnmPush', '1'); msg.textContent = '✅ Ativado! O primeiro aviso chega amanhã às 11h.';
+  } catch (e) { msg.textContent = 'Não deu para ativar: ' + (e.message || e); }
+}
 function desenharInicio() {
   document.body.classList.add('inicio'); $('voltar').hidden = true; $('marca').hidden = true; $('abas').hidden = true;
   $('tTitulo').textContent = 'Nós no Mundo'; $('tSub').textContent = 'nossa rota a dois';
@@ -141,10 +163,12 @@ function desenharInicio() {
     return `<article class="cartao vcard" data-v="${v.id}" data-foto="${esc(JSON.stringify(v.dados.capa || v.dados.foto || null))}" tabindex="0" role="link" aria-label="Abrir ${esc(v.nome)}"><span class="emoji" aria-hidden="true">${esc(v.dados.emoji || '🌎')}</span>
       <span class="falta">${txt}</span><h3>${esc(v.nome)}</h3><span class="mut">${esc(v.destino || '')}${v.inicio ? ' · ' + dataBR(v.inicio) + ' a ' + dataBR(v.fim) : ''}</span></article>`;
   }).join('') : `<div class="cartao vazio">Nenhuma viagem ainda.<br>Toque em <b>+ Nova viagem</b> para começar a primeira. 🌎</div>`}</div>
+  ${avisosHTML()}
   <p class="mut" style="margin-top:24px;text-align:center"><button class="fantasma pq" id="sair">Sair</button></p>
   ${(() => { const f = (proxima && proxima.dados.foto) || fotoCasal(); const c = f ? (f.autor ? f : null) : FOTO_PADRAO; return c ? `<p class="credito">Foto de fundo: <a target="_blank" rel="noopener" href="${esc(c.link)}">${esc(c.autor)}</a> / Unsplash</p>` : ''; })()}`;
   $('novaV').onclick = () => formViagem();
   $('sair').onclick = async () => { await sb.auth.signOut(); };
+  if ($('ativarPush')) $('ativarPush').onclick = ativarPush;
   tela.querySelectorAll('[data-foto]').forEach(async c => { const f = JSON.parse(c.dataset.foto); if (f) c.style.setProperty('--capa', `url("${await urlFoto(f)}")`); });
   tela.querySelectorAll('[data-v]').forEach(c => { const ir = () => location.hash = '#v/' + c.dataset.v; c.onclick = ir; c.onkeydown = e => { if (e.key === 'Enter') ir(); }; });
 }

@@ -144,3 +144,4 @@ body.inicio #topo span{font:italic 600 18px Fraunces,Georgia,serif;color:var(--s
 .barra i.dolar{background:linear-gradient(90deg,#3f9b5a,#8fe0a0)}
 .acoes-mini{display:flex;gap:6px;flex-shrink:0;align-self:center}.acoes-mini button{width:42px;padding:0}
 .divisao{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.divisao .cartao{padding:10px 12px;background:rgba(0,0,0,.25)}.divisao b{display:block;font:700 20px Fraunces,serif}
+.avisos{margin-top:18px}
