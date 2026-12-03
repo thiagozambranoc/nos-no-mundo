@@ -206,6 +206,8 @@ function totaisGastos() {
     const cc = emReal(it.dados.caucao_usd, 'USD');
     if (cc) { t.la += cc; t.linhas.la.push([it, cc, 'caução de US$ ' + it.dados.caucao_usd + ', volta depois do check-out']); }
   });
+  // dólar comprado entra no orçamento (valor pago em reais, ou convertido pela cotação da viagem)
+  doTipo('cambio').forEach(it => { const v = Number(it.dados.reais) || emReal(it.dados.usd, 'USD'); if (v) { t.antes += v; t.linhas.antes.push([it, v]); } });
   t.total = t.antes + t.falta + t.la;
   return t;
 }
@@ -281,7 +283,7 @@ function abaRoteiro() {
 
 /* ---- Voos ---- */
 function abaVoos() {
-  const voos = doTipo('voo').map(it => ({ it, p: paraUTC(it.dados.partida, fuso(it.dados.origem)), c: paraUTC(it.dados.chegada, fuso(it.dados.destino)) })).sort((a, b) => (a.p || 0) - (b.p || 0));
+  const voos = doTipo('voo').map(it => ({ it, p: paraUTC(it.dados.partida, fuso(it.dados.origem)), c: paraUTC(it.dados.chegada, fuso(it.dados.destino)) })).sort((a, b) => (a.p || Infinity) - (b.p || Infinity));
   let html = `<div class="cab"><h2>Voos</h2><button data-novo="voo">+ Voo</button></div><div class="lista">`;
   if (!voos.length) html += '<div class="cartao vazio">Nenhum voo ainda. Adicione cada trecho separado (ex.: GRU → JFK) e eu calculo as conexões.</div>';
   const grupo = v => { const dt = (v.it.dados.partida || '').slice(0, 10); if (!dt || !V.inicio || !V.fim) return ''; const ini = new Date(V.inicio + 'T12:00:00'), fim = new Date(V.fim + 'T12:00:00'), x = new Date(dt + 'T12:00:00');
@@ -292,10 +294,10 @@ function abaVoos() {
     const g = grupo(v); if (g && g !== ultimoGrupo) { const doG = voos.filter(x => grupo(x) === g); html += `<div class="secao"><h3>${TIT[g]}</h3><span class="mut">${doG.length} ${doG.length > 1 ? 'voos' : 'voo'} · ${dataBR(doG[0].it.dados.partida)}${doG.length > 1 ? ' a ' + dataBR(doG[doG.length - 1].it.dados.chegada || doG[doG.length - 1].it.dados.partida) : ''}</span></div>`; ultimoGrupo = g; }
     const d = v.it.dados, o = AEROPORTOS[(d.origem || '').toUpperCase()], de = AEROPORTOS[(d.destino || '').toUpperCase()];
     const dur = v.p && v.c ? (v.c - v.p) / 60000 : null;
-    html += `<article class="cartao item voo${d.aviso ? ' com-aviso' : ''}">${avisoHTML(v.it)}<span class="mut">${esc(d.companhia || '')} ${esc(d.numero || '')} · ${d.partida ? diaLongo(d.partida.slice(0, 10)) : ''}</span>
-      <div class="rota"><div><div class="cod">${esc((d.origem || '???').toUpperCase())}</div><div class="mut" style="font:14px Inter">${horaDe(d.partida)} · ${esc(o ? o[0] : '')}</div></div>
+    html += `<article class="cartao item voo${d.aviso ? ' com-aviso' : ''}">${avisoHTML(v.it)}<span class="mut">${esc(d.companhia || '')} ${esc(d.numero || '')}${d.partida ? ' · ' + diaLongo(d.partida.slice(0, 10)) : ''}</span>
+      <div class="rota"><div><div class="cod">${esc((d.origem || '???').toUpperCase())}</div><div class="mut" style="font:14px Inter">${[horaDe(d.partida), esc(o ? o[0] : '')].filter(Boolean).join(' · ')}</div></div>
       <div class="seta"><span>${duracao(dur)}</span></div>
-      <div style="text-align:right"><div class="cod">${esc((d.destino || '???').toUpperCase())}</div><div class="mut" style="font:14px Inter">${horaDe(d.chegada)} · ${esc(de ? de[0] : '')}</div></div></div>
+      <div style="text-align:right"><div class="cod">${esc((d.destino || '???').toUpperCase())}</div><div class="mut" style="font:14px Inter">${[horaDe(d.chegada), esc(de ? de[0] : '')].filter(Boolean).join(' · ')}</div></div></div>
       <div class="kv">${d.terminal ? `<span>Terminal <b>${esc(d.terminal)}</b></span>` : ''}${d.assento ? `<span>Assentos <b>${esc(d.assento)}</b></span>` : ''}${d.localizador ? `<span>Reserva <b>${esc(d.localizador)}</b></span>` : ''}${d.bagagem ? `<span>🧳 ${esc(d.bagagem)}</span>` : ''}${!(d.valor || d.milhas) && d.localizador && voos.some(x => x.it !== v.it && x.it.dados.localizador === d.localizador && (x.it.dados.valor || x.it.dados.milhas)) ? `<span class="pilula p-ok">✔ incluído na reserva ${esc(d.localizador)}</span>` : ''}${(d.valor || d.milhas) ? `<span><b>${esc(valorDe(v.it))}</b> (casal, reserva inteira)${d.milhas ? ` · ${Number(d.milhas).toLocaleString('pt-BR')} milhas × R$ ${milheiro()} + taxa ${fmt(d.taxa || 0)}` : ''}</span>` : ''}</div>
       ${(!o || !de) ? `<p class="dica">⚠️ Não conheço o fuso de ${esc(!o ? d.origem : d.destino)}: os horários aparecem como estão, sem converter.</p>` : ''}
       ${d.notas ? `<p class="mut" style="margin:4px 0 0;white-space:pre-wrap">${esc(d.notas)}</p>` : ''}
@@ -343,7 +345,7 @@ function abaPasseios() {
 
 /* ---- Gastos ---- */
 const NOME_TIPO = { cambio: '💵', voo: '✈️', hospedagem: '🏨', carro: '🚗', passeio: '🎟️', evento: '📍', gasto: '💳' };
-const nomeItem = it => { const d = it.dados; return it.tipo === 'voo' ? `Voo ${d.origem}→${d.destino}${d.localizador ? ' · ' + d.localizador : ''}` : d.nome || d.titulo || d.descricao || d.locadora || 'Item'; };
+const nomeItem = it => { const d = it.dados; return it.tipo === 'cambio' ? `Compra de dólar · ${d.quem || ''} (US$ ${Number(d.usd || 0).toLocaleString('pt-BR')})` : it.tipo === 'voo' ? `Voo ${d.origem}→${d.destino}${d.localizador ? ' · ' + d.localizador : ''}` : d.nome || d.titulo || d.descricao || d.locadora || 'Item'; };
 function metaDolarHTML() {
   const meta = Number(V.dados.meta_usd) || 0, cs = doTipo('cambio').sort((a, b) => (b.dados.data || '').localeCompare(a.dados.data || ''));
   const usd = cs.reduce((s, c) => s + (Number(c.dados.usd) || 0), 0), brl = cs.reduce((s, c) => s + (Number(c.dados.reais) || 0), 0);
@@ -351,7 +353,7 @@ function metaDolarHTML() {
   return `<section class="cartao" style="margin-top:12px"><div class="par"><span>🎯 Meta de dólar ${meta ? us(meta) : ''}</span><b>${!meta ? '' : usd >= meta ? 'meta batida! 🎉' : 'faltam ' + us(meta - usd)}</b></div>
   ${meta ? `<div class="barralinha"><div class="barra" role="img" aria-label="${Math.round(p)}% da meta de dólar"><i class="dolar" style="width:${Math.min(100, p)}%"></i></div><b class="pct">${p.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%</b></div>` : '<p class="dica">Defina a meta em ⚙️ Viagem → Editar dados.</p>'}
   ${usd ? `<div class="divisao">${['Thiago', 'Marina'].map(n => { const v = cs.filter(c => c.dados.quem === n).reduce((s, c) => s + (Number(c.dados.usd) || 0), 0); return `<div class="cartao"><span class="mut">${n}</span><b>${us(v)}</b><span class="dica" style="margin:0">${Math.round(v / usd * 100)}% do casal</span></div>`; }).join('')}</div>` : ''}
-  <p class="dica" style="margin-top:0">${usd ? `Já compraram <b>${us(usd)}</b>${brl ? ` por <b>${fmt(brl)}</b> · média <b>R$ ${media.toFixed(2).replace('.', ',')}</b> por dólar` : ''}.` : 'Nenhuma compra de dólar registrada ainda.'} Comprar dólar não conta como gasto: é o dinheiro que vocês levam.</p>
+  <p class="dica" style="margin-top:0">${usd ? `Já compraram <b>${us(usd)}</b>${brl ? ` por <b>${fmt(brl)}</b> · média <b>R$ ${media.toFixed(2).replace('.', ',')}</b> por dólar` : ''}.` : 'Nenhuma compra de dólar registrada ainda.'} ${usd ? `Entra no orçamento como gasto antes: <b>${fmt(cs.reduce((s, c) => s + (Number(c.dados.reais) || emReal(c.dados.usd, 'USD')), 0))}</b>${brl ? '' : ` (dólar a R$ ${cot().toFixed(2).replace('.', ',')})`}.` : 'Cada compra entra no orçamento, convertida para reais.'}</p>
   <div class="acoes" style="margin-top:10px"><button class="pq" data-novo="cambio">+ Registrar compra de dólar</button></div></section>`;
 }
 function abaGastos() {
