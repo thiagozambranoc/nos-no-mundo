@@ -9,12 +9,12 @@ CHAVE = (AQUI / "chave_publica.txt").read_text().strip() if (AQUI / "chave_publi
 
 def icone(tam, margem=0.0):
     S = tam * 4
-    im = Image.new("RGB", (S, S), (15, 27, 45)); d = ImageDraw.Draw(im)
+    im = Image.new("RGB", (S, S), (0, 0, 0)); d = ImageDraw.Draw(im)
     R = S * (0.36 - margem); cx = cy = S / 2
     for i in range(int(R), 0, -2):  # globo em degradê pôr do sol
-        t = i / R; c = (int(255 - 40 * (1 - t)), int(122 + 60 * (1 - t)), int(89 + 18 * (1 - t)))
+        t = i / R; c = (int(224 + 31 * (1 - t)), int(166 + 50 * (1 - t)), int(58 + 30 * (1 - t)))
         d.ellipse([cx - i, cy - i, cx + i, cy + i], fill=c)
-    linha = (214, 96, 72)  # meridiano e paralelos suaves
+    linha = (176, 122, 30)  # meridiano e paralelos suaves
     d.ellipse([cx - R * 0.42, cy - R, cx + R * 0.42, cy + R], outline=linha, width=int(S * 0.008))
     for f in (-0.5, 0, 0.5):
         y = cy + f * R; w = math.sqrt(max(R * R - (f * R) ** 2, 0))
@@ -23,7 +23,7 @@ def icone(tam, margem=0.0):
     pts = [(cx - R * 1.25 + j * R * 0.1, cy + R * 0.95 - math.sin(j / 25 * math.pi) * R * 1.9) for j in range(26)]
     for j in range(0, 25, 2): d.line([pts[j], pts[j + 1]], fill=(244, 233, 220), width=int(S * 0.018))
     for (x, y) in (pts[0], pts[-1]):
-        r = S * 0.035; d.ellipse([x - r, y - r, x + r, y + r], fill=(62, 199, 184), outline=(244, 233, 220), width=int(S * 0.01))
+        r = S * 0.035; d.ellipse([x - r, y - r, x + r, y + r], fill=(255, 216, 77), outline=(255, 255, 255), width=int(S * 0.01))
     return im.resize((tam, tam), Image.LANCZOS)
 
 def main():

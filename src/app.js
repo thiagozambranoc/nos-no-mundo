@@ -37,6 +37,22 @@ const emReal = (v, moeda) => (Number(v) || 0) * ((moeda || 'BRL') === 'USD' ? co
 const fmt = (v, moeda = 'BRL') => (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: moeda, maximumFractionDigits: 0 });
 const valorDe = it => it.dados.valor ? fmt(it.dados.valor, it.dados.moeda || 'BRL') : '';
 
+/* ---------- foto de fundo ---------- */
+const FOTO_PADRAO = { url: 'https://images.unsplash.com/photo-1565444007614-6b38c78224df?w=1200&q=70&fm=jpg&fit=crop', autor: 'Kornél Máhl', link: 'https://unsplash.com/photos/rLASmVucW4c' };
+const assinadas = JSON.parse(localStorage.getItem('fotosAssinadas') || '{}');
+async function urlFoto(f) {
+  if (!f) return FOTO_PADRAO.url;
+  if (f.url) return f.url;
+  if (f.caminho) {
+    const c = assinadas[f.caminho]; if (c && c.ate > Date.now() + 864e5) return c.url;
+    const { data } = await sb.storage.from('docs').createSignedUrl(f.caminho, 7 * 864e5 / 1000);
+    if (data) { assinadas[f.caminho] = { url: data.signedUrl, ate: Date.now() + 7 * 864e5 }; localStorage.setItem('fotosAssinadas', JSON.stringify(assinadas)); return data.signedUrl; }
+  }
+  return FOTO_PADRAO.url;
+}
+async function fundo(f) { const u = await urlFoto(f); document.documentElement.style.setProperty('--foto', `url("${u}")`); }
+fundo(null);
+
 /* ---------- login ---------- */
 async function entrar(ev) {
   ev.preventDefault();
@@ -113,16 +129,19 @@ function desenharInicio() {
   $('voltar').hidden = true; $('abas').hidden = true;
   $('tTitulo').textContent = 'Nós no Mundo'; $('tSub').textContent = 'nossa rota a dois';
   const h = hojeISO();
+  const proxima = viagens.find(v => (v.fim || '9') >= h) || viagens[0]; fundo(proxima ? proxima.dados.foto : null);
   tela.innerHTML = `<div class="cab"><h2>Nossas viagens</h2><button id="novaV">+ Nova viagem</button></div>
   <div class="viagens">${viagens.length ? viagens.map(v => {
     const falta = v.inicio ? Math.ceil((new Date(v.inicio + 'T00:00:00') - new Date(h + 'T00:00:00')) / 864e5) : null;
     const txt = falta == null ? '' : falta > 1 ? `faltam ${falta} dias` : falta === 1 ? 'é amanhã! ✈️' : falta === 0 ? 'é hoje! ✈️' : (v.fim && v.fim >= h ? 'acontecendo agora 🌟' : 'já fomos 💛');
-    return `<article class="cartao vcard" data-v="${v.id}" tabindex="0" role="link" aria-label="Abrir ${esc(v.nome)}"><span class="emoji" aria-hidden="true">${esc(v.dados.emoji || '🌎')}</span>
+    return `<article class="cartao vcard" data-v="${v.id}" data-foto="${esc(JSON.stringify(v.dados.foto || null))}" tabindex="0" role="link" aria-label="Abrir ${esc(v.nome)}"><span class="emoji" aria-hidden="true">${esc(v.dados.emoji || '🌎')}</span>
       <span class="falta">${txt}</span><h3>${esc(v.nome)}</h3><span class="mut">${esc(v.destino || '')}${v.inicio ? ' · ' + dataBR(v.inicio) + ' a ' + dataBR(v.fim) : ''}</span></article>`;
   }).join('') : `<div class="cartao vazio">Nenhuma viagem ainda.<br>Toque em <b>+ Nova viagem</b> para começar a primeira. 🌎</div>`}</div>
-  <p class="mut" style="margin-top:24px;text-align:center"><button class="fantasma pq" id="sair">Sair</button></p>`;
+  <p class="mut" style="margin-top:24px;text-align:center"><button class="fantasma pq" id="sair">Sair</button></p>
+  <p class="credito">Foto de fundo: <a target="_blank" rel="noopener" href="${(proxima && proxima.dados.foto && proxima.dados.foto.link) || FOTO_PADRAO.link}">${esc((proxima && proxima.dados.foto && proxima.dados.foto.autor) || FOTO_PADRAO.autor)}</a> / Unsplash</p>`;
   $('novaV').onclick = () => formViagem();
   $('sair').onclick = async () => { await sb.auth.signOut(); };
+  tela.querySelectorAll('[data-foto]').forEach(async c => { const f = JSON.parse(c.dataset.foto); if (f) c.style.setProperty('--capa', `url("${await urlFoto(f)}")`); });
   tela.querySelectorAll('[data-v]').forEach(c => { const ir = () => location.hash = '#v/' + c.dataset.v; c.onclick = ir; c.onkeydown = e => { if (e.key === 'Enter') ir(); }; });
 }
 function formViagem(v) {
@@ -147,6 +166,7 @@ function formViagem(v) {
 /* ---------- viagem ---------- */
 const ABAS = [['roteiro', '📅', 'Roteiro'], ['voos', '✈️', 'Voos'], ['hospedagem', '🏨', 'Estadia'], ['passeios', '🎟️', 'Passeios'], ['gastos', '💰', 'Gastos'], ['docs', '📎', 'Docs'], ['mapa', '🗺️', 'Mapa'], ['mais', '⚙️', 'Viagem']];
 function desenharViagem(silencioso) {
+  if (!silencioso) fundo(V.dados.foto);
   $('voltar').hidden = false; $('abas').hidden = false;
   $('tTitulo').textContent = `${V.dados.emoji || '🌎'} ${V.nome}`; $('tSub').textContent = `${V.destino || ''}${V.inicio ? ' · ' + dataBR(V.inicio) + ' a ' + dataBR(V.fim) : ''}`;
   $('abas').innerHTML = ABAS.map(([id, ic, nm]) => `<button class="${id === aba ? 'on' : ''}" data-aba="${id}" aria-current="${id === aba ? 'page' : 'false'}"><span aria-hidden="true">${ic}</span>${nm}</button>`).join('');
@@ -337,12 +357,21 @@ async function abaMais() {
   const vip = V.dados.vip || {}, aeros = [...new Set(doTipo('voo').flatMap(v => [(v.dados.origem || '').toUpperCase(), (v.dados.destino || '').toUpperCase()]).filter(Boolean))];
   tela.innerHTML = `<div class="cab"><h2>Viagem</h2><button class="fantasma" id="edV">Editar dados</button></div>
   <div class="cartao"><div class="kv"><span>Destino <b>${esc(V.destino || '—')}</b></span><span>Datas <b>${dataBR(V.inicio)} a ${dataBR(V.fim)}</b></span><span>Orçamento <b>${V.dados.orcamento ? fmt(V.dados.orcamento) : '—'}</b></span><span>Dólar <b>R$ ${cot().toFixed(2)}</b></span></div></div>
+  <div class="cartao" style="margin-top:12px"><h3>🖼️ Foto de fundo</h3><p class="dica" style="margin-top:0">Fica bem suave atrás do app. Use uma foto de vocês ou do destino.</p>
+    <div class="acoes"><label class="botao fantasma pq" for="fotoArq" style="margin:0;color:var(--ink)">📷 Escolher foto</label>${V.dados.foto ? '<button class="fantasma pq" id="fotoTira">Voltar à foto padrão</button>' : ''}</div>
+    <input type="file" id="fotoArq" accept="image/*" hidden><p class="dica" id="fotoMsg">${V.dados.foto && V.dados.foto.autor ? `Foto: <a target="_blank" rel="noopener" href="${esc(V.dados.foto.link)}">${esc(V.dados.foto.autor)}</a> / Unsplash` : ''}</p></div>
   <div class="cartao" style="margin-top:12px"><h3>👫 Quem vai</h3><p class="mut" style="margin:0 0 8px">${count || 1} pessoa(s) nesta viagem.</p>
     <form id="convForm" class="linha"><input id="convEmail" type="email" placeholder="E-mail da tua namorada" aria-label="E-mail para convidar" required style="flex:3 1 200px"><button style="flex:1 1 100px">Convidar</button></form>
     ${(conv || []).length ? `<p class="dica">Convite pendente: ${conv.map(c => esc(c.email)).join(', ')}. Quando ela criar a conta com esse e-mail, a viagem aparece pra ela.</p>` : ''}</div>
   <div class="cartao" style="margin-top:12px"><h3>🛋️ Salas VIP</h3><p class="dica" style="margin-top:0">Anote as salas VIP que vocês podem usar em cada aeroporto (cartão de crédito, LoungeKey, Priority Pass…). Aparece nas conexões.</p>
     ${aeros.length ? aeros.map(c => `<label for="vip-${c}">${c}${AEROPORTOS[c] ? ' · ' + esc(AEROPORTOS[c][1]) : ''}</label><input id="vip-${c}" data-vip="${c}" value="${esc(vip[c] || '')}" placeholder="Ex.: Sala VIP W Premium (Terminal 3) · Priority Pass">`).join('') + '<div class="acoes"><button class="pq" id="salvaVip">Salvar salas VIP</button></div>' : '<p class="mut">Adicione os voos primeiro.</p>'}</div>`;
   $('edV').onclick = () => formViagem(V);
+  $('fotoArq').onchange = async e => { const f = e.target.files[0]; if (!f) return; $('fotoMsg').textContent = 'Enviando…';
+    const caminho = `${V.id}/fundo-${crypto.randomUUID()}.${(f.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg')}`;
+    const { error } = await sb.storage.from('docs').upload(caminho, f, { contentType: f.type });
+    if (error) { $('fotoMsg').textContent = 'Não enviou: ' + error.message; return; }
+    V.dados = { ...V.dados, foto: { caminho } }; await sb.from('viagens').update({ dados: V.dados }).eq('id', V.id); fundo(V.dados.foto); abaMais(); };
+  const ft = $('fotoTira'); if (ft) ft.onclick = async () => { const d = { ...V.dados }; delete d.foto; V.dados = d; await sb.from('viagens').update({ dados: d }).eq('id', V.id); fundo(null); abaMais(); };
   $('convForm').onsubmit = async e => { e.preventDefault(); const em = $('convEmail').value.trim().toLowerCase(); const { error } = await sb.from('convites').insert({ viagem_id: V.id, email: em }); if (error && !/duplicate/i.test(error.message)) alert(error.message); abaMais(); };
   const sv = $('salvaVip'); if (sv) sv.onclick = async () => { const novo = { ...vip }; tela.querySelectorAll('[data-vip]').forEach(i => { if (i.value.trim()) novo[i.dataset.vip] = i.value.trim(); else delete novo[i.dataset.vip]; }); V.dados = { ...V.dados, vip: novo }; await sb.from('viagens').update({ dados: V.dados }).eq('id', V.id); sv.textContent = 'Salvo ✓'; };
 }

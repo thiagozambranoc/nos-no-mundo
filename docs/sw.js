@@ -1,5 +1,5 @@
 /* Nós no Mundo: guarda o app para abrir sem internet. Documentos guardados ficam no cache "nnm-docs". */
-const CACHE = 'nnm-20261203023243';
+const CACHE = 'nnm-20261203024434';
 const CASCA = ['./', 'index.html', 'app.js', 'dados.js', 'estilo.css', 'vendor/supabase.js', 'vendor/leaflet.js', 'vendor/leaflet.css', 'manifest.webmanifest', 'icone-180.png', 'icone-192.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(CASCA)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('nnm-') && k !== CACHE && k !== 'nnm-docs').map(k => caches.delete(k)))).then(() => self.clients.claim())));
