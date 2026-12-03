@@ -11,6 +11,12 @@ vs = get("viagens?select=*&order=inicio")
 for v in vs:  # no preview a foto vem do arquivo local (a do banco é protegida)
     for k in ("foto", "foto_casal"):
         if v["dados"].get(k, {}).get("caminho", "").endswith("fundo-casal.jpg"): v["dados"][k] = {"url": "fundo-casal.jpg"}
+for v in vs:  # capas remotas não carregam dentro do preview: baixa e serve como arquivo
+    c = v["dados"].get("capa") or {}
+    if c.get("url", "").startswith("https://"):
+        nome = "capa-" + v["id"][:8] + ".jpg"
+        subprocess.run(["curl", "-s", "-L", "-o", str(S / nome), c["url"]])
+        v["dados"]["capa"] = {**c, "url": nome}
 dados = {"viagens": vs, "membros": [], "convites": [], "itens": get("itens?select=*")}
 (S / "vendor" / "supabase.js").write_text("window.__DADOS__=" + json.dumps(dados, ensure_ascii=False) + ";\n" + (R / "demo.js").read_text(encoding="utf-8"), encoding="utf-8")
 foto = R / "fundo-casal.jpg"

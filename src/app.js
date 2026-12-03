@@ -127,7 +127,7 @@ async function geocodificar(endereco) {
 
 /* ---------- tela inicial: viagens ---------- */
 function desenharInicio() {
-  $('voltar').hidden = true; $('marca').hidden = false; $('abas').hidden = true;
+  document.body.classList.add('inicio'); $('voltar').hidden = true; $('marca').hidden = true; $('abas').hidden = true;
   $('tTitulo').textContent = 'Nós no Mundo'; $('tSub').textContent = 'nossa rota a dois';
   const h = hojeISO();
   const proxima = viagens.find(v => (v.fim || '9') >= h) || viagens[0]; fundo(proxima ? proxima.dados.foto : null);
@@ -135,7 +135,7 @@ function desenharInicio() {
   <div class="viagens">${viagens.length ? viagens.map(v => {
     const falta = v.inicio ? Math.ceil((new Date(v.inicio + 'T00:00:00') - new Date(h + 'T00:00:00')) / 864e5) : null;
     const txt = falta == null ? '' : falta > 1 ? `faltam ${falta} dias` : falta === 1 ? 'é amanhã! ✈️' : falta === 0 ? 'é hoje! ✈️' : (v.fim && v.fim >= h ? 'acontecendo agora 🌟' : 'já fomos 💛');
-    return `<article class="cartao vcard" data-v="${v.id}" data-foto="${esc(JSON.stringify(v.dados.foto || null))}" tabindex="0" role="link" aria-label="Abrir ${esc(v.nome)}"><span class="emoji" aria-hidden="true">${esc(v.dados.emoji || '🌎')}</span>
+    return `<article class="cartao vcard" data-v="${v.id}" data-foto="${esc(JSON.stringify(v.dados.capa || v.dados.foto || null))}" tabindex="0" role="link" aria-label="Abrir ${esc(v.nome)}"><span class="emoji" aria-hidden="true">${esc(v.dados.emoji || '🌎')}</span>
       <span class="falta">${txt}</span><h3>${esc(v.nome)}</h3><span class="mut">${esc(v.destino || '')}${v.inicio ? ' · ' + dataBR(v.inicio) + ' a ' + dataBR(v.fim) : ''}</span></article>`;
   }).join('') : `<div class="cartao vazio">Nenhuma viagem ainda.<br>Toque em <b>+ Nova viagem</b> para começar a primeira. 🌎</div>`}</div>
   <p class="mut" style="margin-top:24px;text-align:center"><button class="fantasma pq" id="sair">Sair</button></p>
@@ -168,7 +168,7 @@ function formViagem(v) {
 const ABAS = [['roteiro', '📅', 'Roteiro'], ['voos', '✈️', 'Voos'], ['hospedagem', '🏨', 'Estadia'], ['passeios', '🎟️', 'Passeios'], ['gastos', '💰', 'Gastos'], ['docs', '📎', 'Docs'], ['mapa', '🗺️', 'Mapa'], ['mais', '⚙️', 'Viagem']];
 function desenharViagem(silencioso) {
   if (!silencioso) fundo(V.dados.foto);
-  $('voltar').hidden = false; $('marca').hidden = true; $('abas').hidden = false;
+  document.body.classList.remove('inicio'); $('voltar').hidden = false; $('marca').hidden = true; $('abas').hidden = false;
   $('tTitulo').textContent = `${V.dados.emoji || '🌎'} ${V.nome}`; $('tSub').textContent = `${V.destino || ''}${V.inicio ? ' · ' + dataBR(V.inicio) + ' a ' + dataBR(V.fim) : ''}`;
   $('abas').innerHTML = ABAS.map(([id, ic, nm]) => `<button class="${id === aba ? 'on' : ''}" data-aba="${id}" aria-current="${id === aba ? 'page' : 'false'}"><span aria-hidden="true">${ic}</span>${nm}</button>`).join('');
   $('abas').querySelectorAll('[data-aba]').forEach(b => b.onclick = () => location.hash = `#v/${V.id}/${b.dataset.aba}`);
@@ -358,6 +358,9 @@ async function abaMais() {
   const vip = V.dados.vip || {}, aeros = [...new Set(doTipo('voo').flatMap(v => [(v.dados.origem || '').toUpperCase(), (v.dados.destino || '').toUpperCase()]).filter(Boolean))];
   tela.innerHTML = `<div class="cab"><h2>Viagem</h2><button class="fantasma" id="edV">Editar dados</button></div>
   <div class="cartao"><div class="kv"><span>Destino <b>${esc(V.destino || '—')}</b></span><span>Datas <b>${dataBR(V.inicio)} a ${dataBR(V.fim)}</b></span><span>Orçamento <b>${V.dados.orcamento ? fmt(V.dados.orcamento) : '—'}</b></span><span>Dólar <b>R$ ${cot().toFixed(2)}</b></span></div></div>
+  <div class="cartao" style="margin-top:12px"><h3>🏙️ Foto da capa</h3><p class="dica" style="margin-top:0">A foto do lugar que aparece no cartão da viagem, na tela inicial.</p>
+    <div class="acoes"><label class="botao fantasma pq" for="capaArq" style="margin:0;color:var(--ink)">📷 Escolher foto da capa</label></div>
+    <input type="file" id="capaArq" accept="image/*" hidden><p class="dica" id="capaMsg">${V.dados.capa && V.dados.capa.autor ? `Foto: <a target="_blank" rel="noopener" href="${esc(V.dados.capa.link)}">${esc(V.dados.capa.autor)}</a> / Unsplash` : ''}</p></div>
   <div class="cartao" style="margin-top:12px"><h3>🖼️ Foto de fundo</h3><p class="dica" style="margin-top:0">Fica bem suave atrás do app. Use uma foto de vocês ou do destino.</p>
     <div class="acoes"><label class="botao fantasma pq" for="fotoArq" style="margin:0;color:var(--ink)">📷 Escolher foto</label>${V.dados.foto ? '<button class="fantasma pq" id="fotoTira">Voltar à foto padrão</button>' : ''}</div>
     <input type="file" id="fotoArq" accept="image/*" hidden><p class="dica" id="fotoMsg">${V.dados.foto && V.dados.foto.autor ? `Foto: <a target="_blank" rel="noopener" href="${esc(V.dados.foto.link)}">${esc(V.dados.foto.autor)}</a> / Unsplash` : ''}</p></div>
@@ -367,6 +370,11 @@ async function abaMais() {
   <div class="cartao" style="margin-top:12px"><h3>🛋️ Salas VIP</h3><p class="dica" style="margin-top:0">Anote as salas VIP que vocês podem usar em cada aeroporto (cartão de crédito, LoungeKey, Priority Pass…). Aparece nas conexões.</p>
     ${aeros.length ? aeros.map(c => `<label for="vip-${c}">${c}${AEROPORTOS[c] ? ' · ' + esc(AEROPORTOS[c][1]) : ''}</label><input id="vip-${c}" data-vip="${c}" value="${esc(vip[c] || '')}" placeholder="Ex.: Sala VIP W Premium (Terminal 3) · Priority Pass">`).join('') + '<div class="acoes"><button class="pq" id="salvaVip">Salvar salas VIP</button></div>' : '<p class="mut">Adicione os voos primeiro.</p>'}</div>`;
   $('edV').onclick = () => formViagem(V);
+  $('capaArq').onchange = async e => { const f = e.target.files[0]; if (!f) return; $('capaMsg').textContent = 'Enviando…';
+    const caminho = `${V.id}/capa-${crypto.randomUUID()}.${(f.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg')}`;
+    const { error } = await sb.storage.from('docs').upload(caminho, f, { contentType: f.type });
+    if (error) { $('capaMsg').textContent = 'Não enviou: ' + error.message; return; }
+    V.dados = { ...V.dados, capa: { caminho } }; await sb.from('viagens').update({ dados: V.dados }).eq('id', V.id); abaMais(); };
   $('fotoArq').onchange = async e => { const f = e.target.files[0]; if (!f) return; $('fotoMsg').textContent = 'Enviando…';
     const caminho = `${V.id}/fundo-${crypto.randomUUID()}.${(f.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg')}`;
     const { error } = await sb.storage.from('docs').upload(caminho, f, { contentType: f.type });
