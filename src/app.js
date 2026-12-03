@@ -412,15 +412,22 @@ function abaGastos() {
 
 /* ---- Documentos ---- */
 const CACHE_DOCS = 'nnm-docs';
+const PASTAS = { 'Hospedagem': '🏨 Vouchers dos hotéis', 'Passagem': '✈️ Passagens', 'Aluguel de carro': '🚗 Aluguel de carro', 'Seguro viagem': '🛡️ Seguro viagem', 'Ingresso': '🎟️ Ingressos', 'Passaporte / visto': '🛂 Passaporte e visto', 'Outro': '📁 Outros' };
+const pastasAbertas = new Set();
 async function abaDocs() {
   const docs = doTipo('documento').sort((a, b) => (a.dados.categoria || '').localeCompare(b.dados.categoria || ''));
   const salvos = new Set(JSON.parse(localStorage.getItem('docsOffline') || '[]'));
   tela.innerHTML = `<div class="cab"><h2>Documentos</h2><button id="addDoc">+ Documento</button></div>
   <p class="dica">Vouchers, passagens, reservas, seguro, passaporte… Toque em <b>📥 Guardar no celular</b> para abrir mesmo sem internet lá fora.</p>
-  <div class="lista">${docs.length ? docs.map(it => { const d = it.dados; return `<article class="cartao item"><div class="par"><b>📄 ${esc(d.nome)}</b><span class="pilula">${esc(d.categoria || 'Outro')}</span></div>${d.notas ? `<p class="mut" style="margin:4px 0 0;white-space:pre-wrap;font-size:14px">${esc(d.notas).replace(/(\+\d[\d ]{8,}\d|0800[\d ]{6,}\d)/g, m => `<a href="tel:${m.replace(/ /g, '')}">${m}</a>`)}</p>` : ''}
-    <div class="acoes"><button class="pq" data-abrir="${it.id}">Abrir</button><button class="fantasma pq" data-off="${it.id}">${salvos.has(it.id) ? '✅ No celular' : '📥 Guardar no celular'}</button><button class="fantasma pq" data-del="${it.id}">Apagar</button></div></article>`; }).join('') : '<div class="cartao vazio">Nenhum documento ainda.</div>'}</div>
+  <div class="lista">${docs.length ? (() => {
+    const grupos = {}; docs.forEach(it => (grupos[it.dados.categoria || 'Outro'] ||= []).push(it));
+    const card = (it, dentro) => { const d = it.dados; return `<article class="cartao item${dentro ? ' doc-dentro' : ''}"><div class="par"><b>📄 ${esc(d.nome)}</b>${dentro ? '' : `<span class="pilula">${esc(d.categoria || 'Outro')}</span>`}</div>${d.notas ? `<p class="mut" style="margin:4px 0 0;white-space:pre-wrap;font-size:14px">${esc(d.notas).replace(/(\+\d[\d ]{8,}\d|0800[\d ]{6,}\d)/g, m => `<a href="tel:${m.replace(/ /g, '')}">${m}</a>`)}</p>` : ''}
+    <div class="acoes"><button class="pq" data-abrir="${it.id}">Abrir</button><button class="fantasma pq" data-off="${it.id}">${salvos.has(it.id) ? '✅ No celular' : '📥 Guardar no celular'}</button><button class="fantasma pq" data-del="${it.id}">Apagar</button></div></article>`; };
+    return Object.entries(grupos).map(([cat, ls]) => ls.length < 2 ? card(ls[0]) : `<details class="cartao pasta" data-pasta="${esc(cat)}"${pastasAbertas.has(cat) ? ' open' : ''}><summary><span><b>${PASTAS[cat] || '📁 ' + esc(cat)}</b><span class="mut"> · ${ls.length} arquivos</span></span><span class="acessar">Acessar ›</span></summary><div class="lista" style="margin-top:12px">${ls.map(it => card(it, true)).join('')}</div></details>`).join('');
+  })() : '<div class="cartao vazio">Nenhum documento ainda.</div>'}</div>
   <input type="file" id="arqDoc" hidden accept="application/pdf,image/*">`;
   $('addDoc').onclick = () => formDoc();
+  tela.querySelectorAll('[data-pasta]').forEach(p => p.ontoggle = () => p.open ? pastasAbertas.add(p.dataset.pasta) : pastasAbertas.delete(p.dataset.pasta));
   tela.querySelectorAll('[data-abrir]').forEach(b => b.onclick = () => abrirDoc(itens.find(i => i.id === b.dataset.abrir)));
   tela.querySelectorAll('[data-off]').forEach(b => b.onclick = async () => { b.textContent = 'Guardando…'; await guardarDoc(itens.find(i => i.id === b.dataset.off)); abaDocs(); });
   ligarAcoes();
