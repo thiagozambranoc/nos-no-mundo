@@ -92,7 +92,7 @@ const CAMPOS = {
   ],
   cambio: [
     ['data', 'Dia da compra', 'date'], ['usd', 'Quantos dólares (US$)', 'number', 'Ex.: 1000'], ['reais', 'Quanto pagou em reais (R$)', 'number', 'Ex.: 5650'],
-    ['onde', 'Onde comprou', 'text', 'Ex.: casa de câmbio, banco, Wise'], ['quem', 'Quem comprou', 'select', ['Thiago', 'Marina', 'Os dois']], ['notas', 'Observações', 'textarea'],
+    ['onde', 'Onde comprou', 'text', 'Ex.: casa de câmbio, banco, Wise'], ['quem', 'Quem comprou', 'select', ['Thiago', 'Marina']], ['notas', 'Observações', 'textarea'],
   ],
 };
 const DOC_CATEGORIAS = ['Passagem', 'Hospedagem', 'Aluguel de carro', 'Seguro viagem', 'Passaporte / visto', 'Ingresso', 'Outro'];
