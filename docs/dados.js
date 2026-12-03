@@ -7,6 +7,7 @@ const AEROPORTOS = {
   SDU: ['Rio de Janeiro', 'Santos Dumont', 'America/Sao_Paulo', -22.9105, -43.1631, 'BR'],
   POA: ['Porto Alegre', 'Salgado Filho', 'America/Sao_Paulo', -29.9939, -51.1714, 'BR'],
   PET: ['Pelotas', 'Aeroporto de Pelotas', 'America/Sao_Paulo', -31.7184, -52.3277, 'BR'],
+  IGU: ['Foz do Iguaçu', 'Cataratas', 'America/Sao_Paulo', -25.5963, -54.4872, 'BR'],
   FLN: ['Florianópolis', 'Hercílio Luz', 'America/Sao_Paulo', -27.6703, -48.5525, 'BR'],
   CWB: ['Curitiba', 'Afonso Pena', 'America/Sao_Paulo', -25.5285, -49.1758, 'BR'],
   BSB: ['Brasília', 'Juscelino Kubitschek', 'America/Sao_Paulo', -15.8711, -47.9186, 'BR'],
@@ -96,4 +97,4 @@ const CAMPOS = {
   ],
 };
 const DOC_CATEGORIAS = ['Passagem', 'Hospedagem', 'Aluguel de carro', 'Seguro viagem', 'Passaporte / visto', 'Ingresso', 'Outro'];
-const EMOJIS = ['🗽', '🏖️', '🏔️', '🗼', '🏛️', '🌴', '🎡', '🏙️', '🌋', '🛳️', '🌎', '❄️'];
+const EMOJIS = ['🗽', '🏞️', '🏖️', '🏔️', '🗼', '🏛️', '🌴', '🎡', '🏙️', '🌋', '🛳️', '🌎', '❄️'];
