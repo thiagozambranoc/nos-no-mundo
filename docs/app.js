@@ -491,7 +491,7 @@ async function abaMais() {
   const { data: conv } = await sb.from('convites').select('email').eq('viagem_id', V.id);
   const { count } = await sb.from('membros').select('*', { count: 'exact', head: true }).eq('viagem_id', V.id);
   const vip = V.dados.vip || {}, aeros = [...new Set(doTipo('voo').flatMap(v => [(v.dados.origem || '').toUpperCase(), (v.dados.destino || '').toUpperCase()]).filter(Boolean))];
-  tela.innerHTML = `<div class="cab"><h2>Viagem</h2><button class="fantasma" id="edV">Editar dados</button></div>
+  tela.innerHTML = `<div class="cab"><h2>Viagem</h2><button class="fantasma" id="edV">Editar dados</button></div>${avisosHTML()}
   <div class="cartao"><div class="kv"><span>Destino <b>${esc(V.destino || '—')}</b></span><span>Datas <b>${dataBR(V.inicio)} a ${dataBR(V.fim)}</b></span><span>Orçamento <b>${V.dados.orcamento ? fmt(V.dados.orcamento) : '—'}</b></span><span>Dólar <b>R$ ${cot().toFixed(2)}</b></span><span>Milheiro <b>R$ ${milheiro()}</b></span></div></div>
   <div class="cartao" style="margin-top:12px"><h3>🏙️ Foto da capa</h3><p class="dica" style="margin-top:0">A foto do lugar que aparece no cartão da viagem, na tela inicial.</p>
     <div class="acoes"><label class="botao fantasma pq" for="capaArq" style="margin:0;color:var(--ink)">📷 Escolher foto da capa</label></div>
@@ -504,6 +504,7 @@ async function abaMais() {
     ${(conv || []).length ? `<p class="dica">Convite pendente: ${conv.map(c => esc(c.email)).join(', ')}. Quando ela criar a conta com esse e-mail, a viagem aparece pra ela.</p>` : ''}</div>
   <div class="cartao" style="margin-top:12px"><h3>🛋️ Salas VIP</h3><p class="dica" style="margin-top:0">Anote as salas VIP que vocês podem usar em cada aeroporto (cartão de crédito, LoungeKey, Priority Pass…). Aparece nas conexões.</p>
     ${aeros.length ? aeros.map(c => `<label for="vip-${c}">${c}${AEROPORTOS[c] ? ' · ' + esc(AEROPORTOS[c][1]) : ''}</label><input id="vip-${c}" data-vip="${c}" value="${esc(vip[c] || '')}" placeholder="Ex.: Sala VIP W Premium (Terminal 3) · Priority Pass">`).join('') + '<div class="acoes"><button class="pq" id="salvaVip">Salvar salas VIP</button></div>' : '<p class="mut">Adicione os voos primeiro.</p>'}</div>`;
+  if ($('ativarPush')) $('ativarPush').onclick = ativarPush;
   $('edV').onclick = () => formViagem(V);
   $('capaArq').onchange = async e => { const f = e.target.files[0]; if (!f) return; $('capaMsg').textContent = 'Enviando…';
     const caminho = `${V.id}/capa-${crypto.randomUUID()}.${(f.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg')}`;
