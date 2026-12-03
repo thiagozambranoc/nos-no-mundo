@@ -50,7 +50,8 @@ async function urlFoto(f) {
   }
   return FOTO_PADRAO.url;
 }
-async function fundo(f) { const u = await urlFoto(f); document.documentElement.style.setProperty('--foto', `url("${u}")`); }
+const fotoCasal = () => (viagens.find(v => v.dados.foto_casal) || { dados: {} }).dados.foto_casal || null;
+async function fundo(f) { const u = await urlFoto(f || fotoCasal()); document.documentElement.style.setProperty('--foto', `url("${u}")`); }
 fundo(null);
 
 /* ---------- login ---------- */
@@ -154,7 +155,7 @@ function formViagem(v) {
     <label for="fEmoji">Ícone</label><select id="fEmoji">${EMOJIS.map(e => `<option${e === (d.emoji || '🗽') ? ' selected' : ''}>${e}</option>`).join('')}</select>
     <div class="rodape"><button type="button" class="fantasma" value="x">Cancelar</button><button type="submit" value="ok">${v ? 'Salvar' : 'Criar viagem'}</button></div>
     ${v ? '<p style="margin-top:18px"><button type="button" class="fantasma pq" id="apagarV">Apagar esta viagem</button></p>' : ''}`, async () => {
-    const reg = { nome: $('fNome').value.trim(), destino: $('fDest').value.trim(), inicio: $('fIni').value, fim: $('fFim').value, dados: { ...d, orcamento: Number($('fOrc').value) || null, cotacao: Number($('fCot').value) || 5.5, emoji: $('fEmoji').value } };
+    const reg = { nome: $('fNome').value.trim(), destino: $('fDest').value.trim(), inicio: $('fIni').value, fim: $('fFim').value, dados: { ...(v ? {} : (fotoCasal() ? { foto: fotoCasal() } : {})), ...d, orcamento: Number($('fOrc').value) || null, cotacao: Number($('fCot').value) || 5.5, emoji: $('fEmoji').value } };
     if (!reg.nome) return false;
     const r = v ? await sb.from('viagens').update(reg).eq('id', v.id).select().single() : await sb.from('viagens').insert(reg).select().single();
     if (r.error) { alert('Não salvou: ' + r.error.message); return false; }

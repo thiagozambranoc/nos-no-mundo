@@ -94,8 +94,8 @@ dialog .rodape button{flex:1}
 
 /* foto de fundo suave, atrás de tudo */
 #fundo{position:fixed;inset:0;z-index:-1;background:#000}
-#fundo::before{content:"";position:absolute;inset:0;background:var(--foto,none) center/cover no-repeat;opacity:.45;filter:saturate(.9)}
-#fundo::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.45),rgba(0,0,0,.2) 35%,rgba(0,0,0,.6))}
+#fundo::before{content:"";position:absolute;inset:0;background:var(--foto,none) center/cover no-repeat;opacity:.34;filter:saturate(.8) brightness(.85)}
+#fundo::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.55),rgba(0,0,0,.35) 40%,rgba(0,0,0,.7))}
 .cartao{backdrop-filter:blur(3px)}
 dialog{background:#120d06;border:1px solid var(--linha)}
 .credito{font-size:12px;color:var(--mut);text-align:center;margin-top:18px}
