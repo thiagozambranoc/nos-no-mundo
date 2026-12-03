@@ -145,3 +145,4 @@ body.inicio #topo span{font:italic 600 18px Fraunces,Georgia,serif;color:var(--s
 .acoes-mini{display:flex;gap:6px;flex-shrink:0;align-self:center}.acoes-mini button{width:42px;padding:0}
 .divisao{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.divisao .cartao{padding:10px 12px;background:rgba(0,0,0,.25)}.divisao b{display:block;font:700 20px Fraunces,serif}
 .rodape-ini{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:22px}button.mini{min-height:32px;padding:0 12px;font-size:13px}
+.mapa-escuro{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9) saturate(.6)}

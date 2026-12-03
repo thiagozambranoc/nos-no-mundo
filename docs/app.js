@@ -459,7 +459,7 @@ function abaMapa() {
     <div class="acoes"><button class="fantasma pq" data-foco="${k}">Ver no mapa</button><a class="botao fantasma pq" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(d.endereco || d.lat + ',' + d.lon)}">Como chegar (Google Maps)</a></div></article>`; }).join('') || '<div class="cartao vazio">Os hotéis com endereço aparecem aqui.</div>'}</div>
   <p class="dica">Os passeios e programações com endereço também aparecem no mapa.</p>`;
   if (mapa) { mapa.remove(); mapa = null; }
-  mapa = L.map('mapa'); L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { maxZoom: 19, attribution: '© OpenStreetMap · © CARTO' }).addTo(mapa);
+  mapa = L.map('mapa'); L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, className: 'mapa-escuro', attribution: '© OpenStreetMap' }).addTo(mapa);
   const pts = [], marcas = [];
   // rota dourada entre os hotéis
   if (ps.length > 1) L.polyline(ps.map(h => [h.dados.lat, h.dados.lon]), { color: '#ffd84d', weight: 3, opacity: .85, dashArray: '6 8' }).addTo(mapa);
