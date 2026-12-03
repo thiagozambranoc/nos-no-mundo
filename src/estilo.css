@@ -106,3 +106,18 @@ body.inicio #topo{justify-content:center;text-align:center;padding:22px 16px 18p
 body.inicio #topo .titulo{align-items:center}
 body.inicio #topo b{font-size:34px;letter-spacing:.01em}
 body.inicio #topo span{font:italic 600 18px Fraunces,Georgia,serif;color:var(--sol);margin-top:2px}
+
+/* resumo */
+.hero{text-align:center;padding:20px 16px;margin-bottom:14px}
+.hero h2{font-size:28px;margin:4px 0}
+.hero .falta{font-size:18px}.hero .falta b{font-size:24px}
+.painel{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.bloco{cursor:pointer;display:grid;gap:6px;align-content:start;transition:border-color .2s}
+.bloco:hover,.bloco:focus-visible{border-color:var(--sol2)}
+.bloco h3{font-size:17px;margin:0 0 2px;display:flex;justify-content:space-between}
+.bloco h3::after{content:'›';color:var(--mut);font-family:Inter}
+.bloco .rr{display:flex;align-items:center;gap:12px;font:700 28px Fraunces,serif}
+.bloco .seta2{font-size:18px;color:var(--sol)}
+.bloco .lin{display:grid;grid-template-columns:52px 1fr;gap:8px;font-size:14px;padding:3px 0}
+.bloco .lin .hora{color:var(--sol2);font-weight:700}
+@media(min-width:640px){.bloco.largo{grid-column:1/-1}}
