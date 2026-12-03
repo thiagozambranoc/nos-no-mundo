@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
 <defs>
  <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe8a3"/><stop offset="1" stop-color="#d99a2b"/></linearGradient>
- <radialGradient id="f" cx=".5" cy=".42" r=".7"><stop offset="0" stop-color="#3a2a0c"/><stop offset=".55" stop-color="#0d0904"/><stop offset="1" stop-color="#000"/></radialGradient>
+ <linearGradient id="f" x1="0" y1="0" x2=".75" y2="1"><stop offset="0" stop-color="#000"/><stop offset=".45" stop-color="#1a0610"/><stop offset="1" stop-color="#7a1846"/></linearGradient>
  <path id="h" d="M100 160 C 52 125 34 101 34 77 C 34 55 51 41 70 41 C 84 41 94 49 100 60 C 106 49 116 41 130 41 C 149 41 166 55 166 77 C 166 101 148 125 100 160 Z"/>
  <clipPath id="c"><use href="#h"/></clipPath>
 </defs>
