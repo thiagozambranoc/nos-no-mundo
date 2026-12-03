@@ -204,6 +204,7 @@ function desenharViagem(silencioso) {
 }
 const avisoHTML = it => it.dados.aviso ? `<div class="aviso" role="note"><b>⚠️ Atenção</b> ${esc(it.dados.aviso)}</div>` : '';
 function botoesItem(it) { return `<div class="acoes"><button class="fantasma pq" data-ed="${it.id}">Editar</button><button class="fantasma pq" data-del="${it.id}">Apagar</button>${it.dados.lat ? `<a class="botao fantasma pq" target="_blank" rel="noopener" href="${gmaps(it)}">Abrir no Google Maps</a>` : ''}</div>`; }
+const rotaURL = d => `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(d.de || '')}&destination=${encodeURIComponent(d.para || '')}${d.parada ? '&waypoints=' + encodeURIComponent(d.parada) : ''}&travelmode=driving`;
 const gmaps = it => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(it.dados.endereco || (it.dados.lat + ',' + it.dados.lon))}`;
 function ligarAcoes() {
   tela.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => { const it = itens.find(i => i.id === b.dataset.ed); formItem(it.tipo, it); });
@@ -286,6 +287,7 @@ function eventosDoDia(d) {
   doTipo('voo').forEach(it => { if ((it.dados.partida || '').startsWith(d)) ev.push({ h: horaDe(it.dados.partida), t: `✈️ Voo ${it.dados.numero || ''} ${it.dados.origem || ''} → ${it.dados.destino || ''}`, it }); if ((it.dados.chegada || '').startsWith(d) && !(it.dados.partida || '').startsWith(d)) ev.push({ h: horaDe(it.dados.chegada), t: `🛬 Chegada em ${it.dados.destino}`, it, semValor: 1 }); });
   doTipo('hospedagem').forEach(it => { if ((it.dados.checkin || '').startsWith(d)) ev.push({ h: horaDe(it.dados.checkin), t: `🏨 Check-in · ${it.dados.nome}`, it }); if ((it.dados.checkout || '').startsWith(d)) ev.push({ h: horaDe(it.dados.checkout), t: `🧳 Check-out · ${it.dados.nome}`, it, semValor: 1 }); });
   doTipo('carro').forEach(it => { if ((it.dados.retirada || '').startsWith(d)) ev.push({ h: horaDe(it.dados.retirada), t: `🚗 Retirar carro · ${it.dados.locadora || ''}`, it }); if ((it.dados.devolucao || '').startsWith(d)) ev.push({ h: horaDe(it.dados.devolucao), t: `🚗 Devolver carro`, it, semValor: 1 }); });
+  doTipo('rota').forEach(it => { if (it.dados.data === d) ev.push({ h: it.dados.hora || '', t: `🛣️ Estrada: ${it.dados.titulo || ''}${it.dados.tempo ? ' · ' + it.dados.tempo : ''}`, it }); });
   doTipo('passeio').forEach(it => { if (it.dados.data === d) ev.push({ h: it.dados.hora || '', t: `🎟️ ${it.dados.nome}${it.dados.reservado ? ' ✅' : ''}`, it }); });
   doTipo('evento').forEach(it => { if (it.dados.data === d) ev.push({ h: it.dados.hora || '', t: it.dados.titulo, it }); });
   return ev.sort((a, b) => (a.h || '99').localeCompare(b.h || '99'));
@@ -352,8 +354,20 @@ function abaHosp() {
     ${d.endereco ? `<div class="mut">📍 ${esc(d.endereco)}</div>` : ''}${d.telefone ? `<a href="tel:${esc(d.telefone)}">📞 ${esc(d.telefone)}</a>` : ''}${d.link ? `<a target="_blank" rel="noopener" href="${esc(d.link)}">🔗 Ver reserva</a>` : ''}
     ${d.notas ? `<p class="mut" style="margin:4px 0 0;white-space:pre-wrap">${esc(d.notas)}</p>` : ''}${botoesItem(it)}</article>`; }).join('') : '<div class="cartao vazio">Nenhuma hospedagem ainda.</div>'}</div>
   <div class="cab" style="margin-top:22px"><h2>Aluguel de carro</h2><button class="fantasma" data-novo="carro">+ Carro</button></div><div class="lista">
-  ${cs.map(it => { const d = it.dados; return `<article class="cartao item${d.aviso ? ' com-aviso' : ''}"><h3>🚗 ${esc(d.locadora || 'Carro')}${d.aviso ? ' <span class="marca-aviso" aria-label="tem aviso">⚠️</span>' : ''}</h3>${avisoHTML(it)}<div class="kv"><span>Retirada <b>${d.retirada ? dataBR(d.retirada) + ' ' + horaDe(d.retirada) : '—'}</b> ${esc(d.local_retirada || '')}</span><span>Devolução <b>${d.devolucao ? dataBR(d.devolucao) + ' ' + horaDe(d.devolucao) : '—'}</b> ${esc(d.local_devolucao || '')}</span>${d.reserva ? `<span>Reserva <b>${esc(d.reserva)}</b></span>` : ''}${d.valor ? `<span>${esc(valorDe(it))}${d.moeda && d.moeda !== 'BRL' ? ' (≈ ' + fmt(valorItem(it)) + ')' : ''}</span><span class="pilula ${balde(it) === 'antes' ? 'p-ok' : 'p-alerta'}">${balde(it) === 'antes' ? '✅ Pago' : balde(it) === 'falta' ? '⏳ Pagar' + (d.pagar_ate ? ' até ' + dataBR(d.pagar_ate) : ' até a viagem') : emo() + ' Pagar lá'}</span>` : ''}</div>${d.notas ? `<p class="mut" style="margin:4px 0 0;white-space:pre-wrap">${esc(d.notas)}</p>` : ''}${botoesItem(it)}</article>`; }).join('') || '<p class="mut">Sem carro nesta viagem.</p>'}</div>`;
+  ${cs.map(it => { const d = it.dados; return `<article class="cartao item${d.aviso ? ' com-aviso' : ''}"><h3>🚗 ${esc(d.locadora || 'Carro')}${d.aviso ? ' <span class="marca-aviso" aria-label="tem aviso">⚠️</span>' : ''}</h3>${avisoHTML(it)}<div class="kv"><span>Retirada <b>${d.retirada ? dataBR(d.retirada) + ' ' + horaDe(d.retirada) : '—'}</b> ${esc(d.local_retirada || '')}</span><span>Devolução <b>${d.devolucao ? dataBR(d.devolucao) + ' ' + horaDe(d.devolucao) : '—'}</b> ${esc(d.local_devolucao || '')}</span>${d.reserva ? `<span>Reserva <b>${esc(d.reserva)}</b></span>` : ''}${d.valor ? `<span>${esc(valorDe(it))}${d.moeda && d.moeda !== 'BRL' ? ' (≈ ' + fmt(valorItem(it)) + ')' : ''}</span><span class="pilula ${balde(it) === 'antes' ? 'p-ok' : 'p-alerta'}">${balde(it) === 'antes' ? '✅ Pago' : balde(it) === 'falta' ? '⏳ Pagar' + (d.pagar_ate ? ' até ' + dataBR(d.pagar_ate) : ' até a viagem') : emo() + ' Pagar lá'}</span>` : ''}</div>${d.notas ? `<p class="mut" style="margin:4px 0 0;white-space:pre-wrap">${esc(d.notas)}</p>` : ''}${botoesItem(it)}</article>`; }).join('') || '<p class="mut">Sem carro nesta viagem.</p>'}</div>
+  ${rotasHTML()}`;
   ligarAcoes();
+}
+
+function rotasHTML() {
+  const rs = doTipo('rota').sort((a, b) => ((a.dados.data || '') + (a.dados.hora || '')).localeCompare((b.dados.data || '') + (b.dados.hora || '')));
+  if (!rs.length && !doTipo('carro').length) return '';
+  return `<div class="cab" style="margin-top:22px"><h2>🛣️ Rotas de carro</h2><button class="fantasma" data-novo="rota">+ Rota</button></div><div class="lista">${rs.map(it => { const d = it.dados;
+    return `<article class="cartao item rota"><span class="mut">${d.data ? diaLongo(d.data) : ''}${d.hora ? ' · saída ' + esc(d.hora) : ''}</span><h3>🚗 ${esc(d.titulo || '')}</h3>
+    <div class="kv">${d.distancia ? `<span>📏 <b>${esc(d.distancia)}</b></span>` : ''}${d.tempo ? `<span>⏱️ <b>${esc(d.tempo)}</b></span>` : ''}${d.valor ? `<span>💵 Pedágios ≈ <b>${esc(fmt(d.valor, d.moeda || 'BRL'))}</b></span>` : ''}</div>
+    ${d.parada ? `<div class="dica">📍 Parada sugerida: <b>${esc(d.parada)}</b></div>` : ''}
+    ${d.notas ? `<p class="mut" style="margin:4px 0 0;white-space:pre-wrap">${esc(d.notas)}</p>` : ''}
+    <div class="acoes"><a class="botao pq" target="_blank" rel="noopener" href="${rotaURL(d)}">🗺️ Abrir rota no Google Maps</a></div>${botoesItem(it)}</article>`; }).join('') || '<div class="cartao vazio">Nenhuma rota ainda.</div>'}</div>`;
 }
 
 /* ---- Passeios ---- */
@@ -366,7 +380,7 @@ function abaPasseios() {
 }
 
 /* ---- Gastos ---- */
-const NOME_TIPO = { cambio: '💵', voo: '✈️', hospedagem: '🏨', carro: '🚗', passeio: '🎟️', evento: '📍', gasto: '💳' };
+const NOME_TIPO = { rota: '🛣️', cambio: '💵', voo: '✈️', hospedagem: '🏨', carro: '🚗', passeio: '🎟️', evento: '📍', gasto: '💳' };
 const nomeItem = it => { const d = it.dados; return it.tipo === 'cambio' ? `Compra de dólar · ${d.quem || ''} (US$ ${Number(d.usd || 0).toLocaleString('pt-BR')})` : it.tipo === 'voo' ? `Voo ${d.origem}→${d.destino}${d.localizador ? ' · ' + d.localizador : ''}` : d.nome || d.titulo || d.descricao || d.locadora || 'Item'; };
 function metaDolarHTML() {
   const meta = Number(V.dados.meta_usd) || 0, cs = doTipo('cambio');
@@ -520,7 +534,7 @@ async function abaMais() {
 }
 
 /* ---------- formulários ---------- */
-const TITULOS = { cambio: 'compra de dólar', voo: 'voo', hospedagem: 'hospedagem', passeio: 'passeio', evento: 'programação', gasto: 'gasto', carro: 'aluguel de carro' };
+const TITULOS = { rota: 'rota de carro', cambio: 'compra de dólar', voo: 'voo', hospedagem: 'hospedagem', passeio: 'passeio', evento: 'programação', gasto: 'gasto', carro: 'aluguel de carro' };
 function campoHTML([k, rot, tp, extra], d) {
   const v = d[k] ?? '', id = 'c_' + k;
   if (tp === 'textarea') return `<label for="${id}">${rot}</label><textarea id="${id}">${esc(v)}</textarea>`;

@@ -91,6 +91,12 @@ const CAMPOS = {
     ['reserva', 'Código da reserva', 'text'], ['valor', 'Valor total', 'valor'], ['pagamento', 'Pagamento', 'select', ['Pago', 'Pagar até a viagem', 'Pagar lá']], ['pagar_ate', 'Pagar até (se ainda não pagou)', 'date'],
     ['taxa_local', 'Taxas cobradas lá (mesma moeda)', 'number'], ['notas', 'Observações', 'textarea'], ['aviso', '⚠️ Aviso importante (aparece em destaque)', 'text'],
   ],
+  rota: [
+    ['titulo', 'Trecho', 'text', 'Ex.: Newport → Boston'], ['data', 'Dia', 'date'], ['hora', 'Saída sugerida', 'time'],
+    ['de', 'Saindo de (endereço)', 'text'], ['para', 'Chegando em (endereço)', 'text'], ['parada', 'Parada no caminho (endereço ou cidade, opcional)', 'text'],
+    ['distancia', 'Distância', 'text', 'Ex.: 115 km'], ['tempo', 'Tempo de estrada', 'text', 'Ex.: 1h30'],
+    ['valor', 'Pedágios (estimativa)', 'valor'], ['pagamento', 'Pagamento', 'select', ['Pagar lá', 'Pago', 'Pagar até a viagem']], ['notas', 'Dicas', 'textarea'],
+  ],
   cambio: [
     ['data', 'Dia da compra', 'date'], ['usd', 'Quantos dólares (US$)', 'number', 'Ex.: 1000'], ['reais', 'Quanto pagou em reais (R$)', 'number', 'Ex.: 5650'],
     ['onde', 'Onde comprou', 'text', 'Ex.: casa de câmbio, banco, Wise'], ['quem', 'Quem comprou', 'select', ['Thiago', 'Marina']], ['notas', 'Observações', 'textarea'],
