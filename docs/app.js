@@ -188,13 +188,22 @@ function ligarAcoes() {
 }
 
 /* ---- Resumo (painel da viagem) ---- */
+/* cada valor cai num balde: antes (já pago), falta (pagar até a viagem) ou lá (pago na viagem) */
+function balde(it) {
+  if (it.tipo === 'gasto') { const x = it.dados.situacao || 'Gasto lá'; return x === 'Pago antes' ? 'antes' : x === 'Pagar até a viagem' ? 'falta' : 'la'; }
+  const p = it.dados.pagamento || (it.tipo === 'evento' ? 'Pagar lá' : 'Pago');
+  return p === 'Pagar até a viagem' ? 'falta' : p === 'Pagar lá' ? 'la' : 'antes';
+}
 function totaisGastos() {
-  let previsto = 0;
-  ['voo', 'hospedagem', 'carro', 'passeio', 'evento'].forEach(t => doTipo(t).forEach(i => previsto += valorItem(i)));
-  const g = doTipo('gasto');
-  previsto += g.filter(x => x.dados.situacao === 'Previsto').reduce((a, x) => a + emReal(x.dados.valor, x.dados.moeda), 0);
-  const pago = g.filter(x => x.dados.situacao !== 'Previsto').reduce((a, x) => a + emReal(x.dados.valor, x.dados.moeda), 0);
-  return { previsto, pago, total: previsto + pago };
+  const t = { antes: 0, falta: 0, la: 0, linhas: { antes: [], falta: [], la: [] } };
+  itens.filter(i => i.tipo !== 'documento').forEach(it => {
+    const v = it.tipo === 'gasto' ? emReal(it.dados.valor, it.dados.moeda) : valorItem(it);
+    if (v) { const b = balde(it); t[b] += v; t.linhas[b].push([it, v]); }
+    const tx = emReal(it.dados.taxa_local, it.dados.moeda);
+    if (tx) { t.la += tx; t.linhas.la.push([it, tx, 'taxas cobradas lá']); }
+  });
+  t.total = t.antes + t.falta + t.la;
+  return t;
 }
 function abaResumo() {
   const agora = Date.now(), h = hojeISO(), dias = diasEntre(V.inicio, V.fim);
@@ -224,7 +233,7 @@ function abaResumo() {
   const t = totaisGastos(), orc = Number(V.dados.orcamento) || 0, pct = orc ? Math.min(100, t.total / orc * 100) : 0;
   const gastoHTML = orc ? `<div class="par"><span>${fmt(t.total)} de ${fmt(orc)}</span><b>${t.total > orc ? 'passou ' + fmt(t.total - orc) : 'sobram ' + fmt(orc - t.total)}</b></div>
     <div class="barralinha"><div class="barra" role="img" aria-label="${Math.round(t.total / orc * 100)}% do orçamento"><i class="${t.total > orc ? 'estourou' : ''}" style="width:${pct}%"></i></div><b class="pct${t.total > orc ? ' estourou' : ''}">${(t.total / orc * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%</b></div>
-    <div class="kv"><span>Gastos antes <b>${fmt(t.previsto)}</b></span><span>Gastos lá <b>${fmt(t.pago)}</b></span><span><button class="fantasma pq" data-orc>Mudar orçamento</button></span></div>`
+    <div class="kv"><span>✅ Antes <b>${fmt(t.antes)}</b></span><span>⏳ Falta pagar <b>${fmt(t.falta)}</b></span><span>🗽 Lá <b>${fmt(t.la)}</b></span><span><button class="fantasma pq" data-orc>Mudar orçamento</button></span></div>`
     : `<div class="par"><span>Total até agora</span><b>${fmt(t.total)}</b></div><p class="dica">Defina o orçamento máximo da viagem:</p>`;
   const docs = doTipo('documento').length, off = JSON.parse(localStorage.getItem('docsOffline') || '[]').filter(id => itens.some(i => i.id === id)).length;
   tela.innerHTML = `<section class="cartao hero"><span class="falta">${topo}</span><h2>${esc(V.nome)}</h2><span class="mut">${esc(V.destino || '')} · ${dataBR(V.inicio)} a ${dataBR(V.fim)} · ${dias.length} dias</span></section>
@@ -305,7 +314,7 @@ function abaHosp() {
   const cs = doTipo('carro');
   tela.innerHTML = `<div class="cab"><h2>Hospedagem</h2><button data-novo="hospedagem">+ Hospedagem</button></div><div class="lista">
   ${hs.length ? hs.map(it => { const d = it.dados, n = d.checkin && d.checkout ? Math.round((new Date(d.checkout.slice(0, 10)) - new Date(d.checkin.slice(0, 10))) / 864e5) : null;
-    return `<article class="cartao item"><h3>🏨 ${esc(d.nome)}</h3><div class="kv"><span>Check-in <b>${d.checkin ? dataBR(d.checkin) + ' ' + horaDe(d.checkin) : '—'}</b></span><span>Check-out <b>${d.checkout ? dataBR(d.checkout) + ' ' + horaDe(d.checkout) : '—'}</b></span>${n ? `<span><b>${n}</b> noites</span>` : ''}${d.reserva ? `<span>Reserva <b>${esc(d.reserva)}</b></span>` : ''}${d.valor ? `<span>${esc(valorDe(it))}${n ? ' · ' + fmt(emReal(d.valor, d.moeda) / n) + '/noite' : ''}</span>` : ''}</div>
+    return `<article class="cartao item"><h3>🏨 ${esc(d.nome)}</h3><div class="kv"><span>Check-in <b>${d.checkin ? dataBR(d.checkin) + ' ' + horaDe(d.checkin) : '—'}</b></span><span>Check-out <b>${d.checkout ? dataBR(d.checkout) + ' ' + horaDe(d.checkout) : '—'}</b></span>${n ? `<span><b>${n}</b> noites</span>` : ''}${d.reserva ? `<span>Reserva <b>${esc(d.reserva)}</b></span>` : ''}${d.valor ? `<span>${esc(valorDe(it))}${n ? ' · ' + fmt(emReal(d.valor, d.moeda) / n) + '/noite' : ''}</span>` : ''}${d.valor ? `<span class="pilula ${balde(it) === 'antes' ? 'p-ok' : 'p-alerta'}">${balde(it) === 'antes' ? '✅ Pago' : balde(it) === 'falta' ? '⏳ Pagar' + (d.pagar_ate ? ' até ' + dataBR(d.pagar_ate) : ' até a viagem') : '🗽 Pagar lá'}</span>` : ''}${d.taxa_local ? `<span>+ taxas lá <b>${esc(fmt(d.taxa_local, d.moeda || 'BRL'))}</b></span>` : ''}</div>
     ${d.endereco ? `<div class="mut">📍 ${esc(d.endereco)}</div>` : ''}${d.telefone ? `<a href="tel:${esc(d.telefone)}">📞 ${esc(d.telefone)}</a>` : ''}${d.link ? `<a target="_blank" rel="noopener" href="${esc(d.link)}">🔗 Ver reserva</a>` : ''}
     ${d.notas ? `<p class="mut" style="margin:4px 0 0;white-space:pre-wrap">${esc(d.notas)}</p>` : ''}${botoesItem(it)}</article>`; }).join('') : '<div class="cartao vazio">Nenhuma hospedagem ainda.</div>'}</div>
   <div class="cab" style="margin-top:22px"><h2>Aluguel de carro</h2><button class="fantasma" data-novo="carro">+ Carro</button></div><div class="lista">
@@ -323,20 +332,21 @@ function abaPasseios() {
 }
 
 /* ---- Gastos ---- */
+const NOME_TIPO = { voo: '✈️', hospedagem: '🏨', carro: '🚗', passeio: '🎟️', evento: '📍', gasto: '💳' };
+const nomeItem = it => { const d = it.dados; return it.tipo === 'voo' ? `Voo ${d.origem}→${d.destino}${d.localizador ? ' · ' + d.localizador : ''}` : d.nome || d.titulo || d.descricao || d.locadora || 'Item'; };
 function abaGastos() {
-  const grupos = [['Voos', 'voo'], ['Hospedagem', 'hospedagem'], ['Carro', 'carro'], ['Passeios', 'passeio'], ['Roteiro', 'evento']];
-  let previsto = 0; const linhas = [];
-  grupos.forEach(([nome, t]) => { const s = doTipo(t).reduce((a, i) => a + valorItem(i), 0); if (s) { previsto += s; linhas.push([nome, s]); } });
-  const gastos = doTipo('gasto').sort((a, b) => (b.dados.data || '').localeCompare(a.dados.data || ''));
-  const gPrev = gastos.filter(g => g.dados.situacao === 'Previsto').reduce((a, g) => a + emReal(g.dados.valor, g.dados.moeda), 0);
-  const gPago = gastos.filter(g => g.dados.situacao !== 'Previsto').reduce((a, g) => a + emReal(g.dados.valor, g.dados.moeda), 0);
-  previsto += gPrev; const total = previsto + gPago, orc = Number(V.dados.orcamento) || 0, pct = orc ? Math.min(100, total / orc * 100) : 0;
-  const porCat = {}; gastos.forEach(g => { if (g.dados.situacao !== 'Previsto') porCat[g.dados.categoria || 'Outros'] = (porCat[g.dados.categoria || 'Outros'] || 0) + emReal(g.dados.valor, g.dados.moeda); });
+  const t = totaisGastos(), orc = Number(V.dados.orcamento) || 0, pct = orc ? Math.min(100, t.total / orc * 100) : 0, total = t.total;
+  const bloco = (k, tit, sub) => { const L = t.linhas[k].sort((a, b) => b[1] - a[1]);
+    return `<section class="cartao" style="margin-top:12px"><div class="par"><h3 style="margin:0">${tit}</h3><b class="vt">${fmt(t[k])}</b></div><p class="dica" style="margin-top:0">${sub}</p>
+    ${L.length ? L.map(([it, v, obs]) => `<div class="par lin2"><span>${NOME_TIPO[it.tipo] || ''} ${esc(nomeItem(it))}${obs ? ` <span class="mut">(${obs})</span>` : ''}${k === 'falta' && it.dados.pagar_ate ? ` <span class="pilula p-alerta">até ${dataBR(it.dados.pagar_ate)}</span>` : ''}</span><b>${fmt(v)}</b></div>`).join('') : '<p class="mut" style="margin:0">Nada aqui ainda.</p>'}</section>`; };
   tela.innerHTML = `<div class="cab"><h2>Gastos</h2><button data-novo="gasto">+ Gasto</button></div>
-  <div class="tot"><div class="cartao"><span class="mut">Gastos antes</span><span class="dica" style="margin:0">passagens, hotel e reservas</span><b>${fmt(previsto)}</b></div><div class="cartao"><span class="mut">Gastos lá</span><span class="dica" style="margin:0">o que gastarem na viagem</span><b>${fmt(gPago)}</b></div><div class="cartao"><span class="mut">Total</span><b>${fmt(total)}</b><span class="mut" style="font-size:13px">≈ ${fmt(total / cot(), 'USD')}</span></div></div>
-  ${orc ? `<div class="cartao" style="margin-top:12px"><div class="par"><span>Orçamento ${fmt(orc)}</span><b>${total > orc ? 'passou ' + fmt(total - orc) : 'sobram ' + fmt(orc - total)}</b></div><div class="barralinha"><div class="barra" role="img" aria-label="${Math.round(total / orc * 100)}% do orçamento"><i class="${total > orc ? 'estourou' : ''}" style="width:${pct}%"></i></div><b class="pct${total > orc ? ' estourou' : ''}">${(total / orc * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%</b></div></div>` : '<p class="dica">Dica: coloque um orçamento na aba ⚙️ Viagem para ver quanto sobra.</p>'}
-  <div class="cartao" style="margin-top:12px"><h3>Por tipo</h3>${linhas.map(([n, s]) => `<div class="par"><span>${n}</span><b>${fmt(s)}</b></div>`).join('')}${Object.entries(porCat).map(([n, s]) => `<div class="par"><span>${esc(n)} (lá)</span><b>${fmt(s)}</b></div>`).join('') || (linhas.length ? '' : '<p class="mut">Nada ainda.</p>')}<p class="dica">Dólar usado: R$ ${cot().toFixed(2)} (muda na aba ⚙️ Viagem).</p></div>
-  <h3 style="margin-top:18px">Lançamentos</h3><div class="lista">${gastos.map(it => { const d = it.dados; return `<article class="cartao item"><div class="par"><b>${esc(d.descricao)}</b><b>${esc(valorDe(it))}</b></div><div class="kv"><span>${d.data ? dataBR(d.data) : ''}</span><span>${esc(d.categoria || '')}</span>${d.pagou ? `<span>pagou: ${esc(d.pagou)}</span>` : ''}<span class="pilula ${d.situacao === 'Previsto' ? 'p-alerta' : 'p-ok'}">${esc(d.situacao || 'Pago')}</span></div>${botoesItem(it)}</article>`; }).join('') || '<div class="cartao vazio">Durante a viagem, lance aqui cada gasto (jantar, Uber, compras…).</div>'}</div>`;
+  <div class="tot"><div class="cartao"><span class="mut">✅ Gastos antes</span><b>${fmt(t.antes)}</b><span class="dica" style="margin:0">já pago</span></div><div class="cartao"><span class="mut">⏳ Falta pagar</span><b>${fmt(t.falta)}</b><span class="dica" style="margin:0">até a viagem</span></div><div class="cartao"><span class="mut">🗽 Gastos lá</span><b>${fmt(t.la)}</b><span class="dica" style="margin:0">na viagem</span></div><div class="cartao"><span class="mut">Total</span><b>${fmt(total)}</b><span class="dica" style="margin:0">≈ ${fmt(total / cot(), 'USD')}</span></div></div>
+  ${orc ? `<div class="cartao" style="margin-top:12px"><div class="par"><span>Orçamento ${fmt(orc)}</span><b>${total > orc ? 'passou ' + fmt(total - orc) : 'sobram ' + fmt(orc - total)}</b></div><div class="barralinha"><div class="barra" role="img" aria-label="${Math.round(total / orc * 100)}% do orçamento"><i class="${total > orc ? 'estourou' : ''}" style="width:${pct}%"></i></div><b class="pct${total > orc ? ' estourou' : ''}">${(total / orc * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%</b></div></div>` : '<p class="dica">Dica: defina o orçamento no Resumo.</p>'}
+  ${bloco('antes', '✅ Gastos antes', 'O que já está pago.')}
+  ${bloco('falta', '⏳ Falta pagar até a viagem', 'Reservado, mas ainda não pago.')}
+  ${bloco('la', '🗽 Gastos lá', 'Taxas cobradas no local e o que vocês gastarem na viagem.')}
+  <p class="dica">Dólar usado: R$ ${cot().toFixed(2)} · milheiro R$ ${milheiro()} (mudam em ⚙️ Viagem → Editar dados).</p>
+  <h3 style="margin-top:18px">Lançamentos avulsos</h3><div class="lista">${doTipo('gasto').sort((a, b) => (b.dados.data || '').localeCompare(a.dados.data || '')).map(it => { const d = it.dados; return `<article class="cartao item"><div class="par"><b>${esc(d.descricao)}</b><b>${esc(valorDe(it))}</b></div><div class="kv"><span>${d.data ? dataBR(d.data) : ''}</span><span>${esc(d.categoria || '')}</span>${d.pagou ? `<span>pagou: ${esc(d.pagou)}</span>` : ''}<span class="pilula">${esc(d.situacao || 'Gasto lá')}</span></div>${botoesItem(it)}</article>`; }).join('') || '<div class="cartao vazio">Durante a viagem, lance aqui cada gasto (jantar, Uber, compras…).</div>'}</div>`;
   ligarAcoes();
 }
 

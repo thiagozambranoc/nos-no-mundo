@@ -124,3 +124,5 @@ body.inicio #topo span{font:italic 600 18px Fraunces,Georgia,serif;color:var(--s
 
 .barralinha{display:flex;align-items:center;gap:10px}.barralinha .barra{flex:1}
 .pct{font:700 18px Fraunces,serif;color:var(--sol2);min-width:56px;text-align:right}.pct.estourou{color:var(--perigo)}
+
+.lin2{padding:6px 0;border-top:1px solid var(--linha);font-size:15px}.vt{font:700 20px Fraunces,serif;color:var(--sol2)}

@@ -61,32 +61,34 @@ const CAMPOS = {
     ['terminal', 'Terminal', 'text'], ['assento', 'Assentos', 'text', 'Ex.: 23A e 23B'],
     ['localizador', 'Código da reserva', 'text'], ['bagagem', 'Bagagem', 'text', 'Ex.: 2 malas de 23 kg'],
     ['milhas', 'Milhas (total da reserva)', 'number', 'Ex.: 70000'], ['taxa', 'Taxa de embarque em R$ (total)', 'number', 'Ex.: 350'],
-    ['valor', 'Valor total (se pagou em dinheiro)', 'valor'], ['notas', 'Observações', 'textarea'],
+    ['valor', 'Valor total (se pagou em dinheiro)', 'valor'], ['pagamento', 'Pagamento', 'select', ['Pago', 'Pagar até a viagem', 'Pagar lá']], ['notas', 'Observações', 'textarea'],
   ],
   hospedagem: [
     ['nome', 'Nome do hotel / Airbnb', 'text'], ['endereco', 'Endereço', 'text', 'Rua, número, cidade'],
     ['checkin', 'Check-in', 'datetime-local'], ['checkout', 'Check-out', 'datetime-local'],
     ['reserva', 'Código da reserva', 'text'], ['telefone', 'Telefone', 'tel'], ['link', 'Link', 'url'],
-    ['valor', 'Valor total', 'valor'], ['notas', 'Observações', 'textarea'],
+    ['valor', 'Valor da reserva', 'valor'], ['pagamento', 'Pagamento', 'select', ['Pago', 'Pagar até a viagem', 'Pagar lá']], ['pagar_ate', 'Pagar até (se ainda não pagou)', 'date'],
+    ['taxa_local', 'Taxas cobradas lá no hotel (mesma moeda)', 'number', 'Ex.: resort fee, city tax'], ['notas', 'Observações', 'textarea'],
   ],
   passeio: [
     ['nome', 'Passeio / lugar', 'text', 'Ex.: Top of the Rock'], ['data', 'Dia', 'date'], ['hora', 'Horário', 'time'],
     ['endereco', 'Endereço', 'text'], ['reservado', 'Já está comprado/reservado', 'check'],
-    ['link', 'Link', 'url'], ['valor', 'Valor', 'valor'], ['notas', 'Observações', 'textarea'],
+    ['link', 'Link', 'url'], ['valor', 'Valor', 'valor'], ['pagamento', 'Pagamento', 'select', ['Pago', 'Pagar até a viagem', 'Pagar lá']], ['notas', 'Observações', 'textarea'],
   ],
   evento: [
     ['titulo', 'O que vamos fazer', 'text', 'Ex.: Almoço no Chelsea Market'], ['data', 'Dia', 'date'], ['hora', 'Horário', 'time'],
-    ['endereco', 'Endereço (opcional)', 'text'], ['valor', 'Custo previsto', 'valor'], ['notas', 'Observações', 'textarea'],
+    ['endereco', 'Endereço (opcional)', 'text'], ['valor', 'Custo previsto', 'valor'], ['pagamento', 'Pagamento', 'select', ['Pagar lá', 'Pago', 'Pagar até a viagem']], ['notas', 'Observações', 'textarea'],
   ],
   gasto: [
     ['descricao', 'Descrição', 'text', 'Ex.: Jantar, Uber, compras'], ['valor', 'Valor', 'valor'], ['data', 'Dia', 'date'],
     ['categoria', 'Categoria', 'select', ['Comida', 'Transporte', 'Compras', 'Passeios', 'Hospedagem', 'Voos', 'Seguro', 'Chip/Internet', 'Outros']],
-    ['pagou', 'Quem pagou', 'text', 'Ex.: Thiago'], ['situacao', 'Situação', 'select', ['Pago', 'Previsto']],
+    ['pagou', 'Quem pagou', 'text', 'Ex.: Thiago'], ['situacao', 'Quando', 'select', ['Gasto lá', 'Pago antes', 'Pagar até a viagem']],
   ],
   carro: [
     ['locadora', 'Locadora', 'text'], ['retirada', 'Retirada', 'datetime-local'], ['local_retirada', 'Local de retirada', 'text'],
     ['devolucao', 'Devolução', 'datetime-local'], ['local_devolucao', 'Local de devolução', 'text'],
-    ['reserva', 'Código da reserva', 'text'], ['valor', 'Valor total', 'valor'], ['notas', 'Observações', 'textarea'],
+    ['reserva', 'Código da reserva', 'text'], ['valor', 'Valor total', 'valor'], ['pagamento', 'Pagamento', 'select', ['Pago', 'Pagar até a viagem', 'Pagar lá']], ['pagar_ate', 'Pagar até (se ainda não pagou)', 'date'],
+    ['taxa_local', 'Taxas cobradas lá (mesma moeda)', 'number'], ['notas', 'Observações', 'textarea'],
   ],
 };
 const DOC_CATEGORIAS = ['Passagem', 'Hospedagem', 'Aluguel de carro', 'Seguro viagem', 'Passaporte / visto', 'Ingresso', 'Outro'];
