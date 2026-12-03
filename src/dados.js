@@ -60,7 +60,8 @@ const CAMPOS = {
     ['partida', 'Partida (hora local do aeroporto de saída)', 'datetime-local'], ['chegada', 'Chegada (hora local do aeroporto de chegada)', 'datetime-local'],
     ['terminal', 'Terminal', 'text'], ['assento', 'Assentos', 'text', 'Ex.: 23A e 23B'],
     ['localizador', 'Código da reserva', 'text'], ['bagagem', 'Bagagem', 'text', 'Ex.: 2 malas de 23 kg'],
-    ['valor', 'Valor total', 'valor'], ['notas', 'Observações', 'textarea'],
+    ['milhas', 'Milhas (total da reserva)', 'number', 'Ex.: 70000'], ['taxa', 'Taxa de embarque em R$ (total)', 'number', 'Ex.: 350'],
+    ['valor', 'Valor total (se pagou em dinheiro)', 'valor'], ['notas', 'Observações', 'textarea'],
   ],
   hospedagem: [
     ['nome', 'Nome do hotel / Airbnb', 'text'], ['endereco', 'Endereço', 'text', 'Rua, número, cidade'],

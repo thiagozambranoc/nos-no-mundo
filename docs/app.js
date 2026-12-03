@@ -33,9 +33,12 @@ const hojeISO = () => new Date().toLocaleDateString('sv-SE');
 
 /* ---------- dinheiro ---------- */
 const cot = () => Number((V && V.dados && V.dados.cotacao) || 5.5);
+const milheiro = () => Number((V && V.dados && V.dados.milheiro) || 17);
+const custoMilhas = d => d && d.milhas ? Number(d.milhas) / 1000 * milheiro() + (Number(d.taxa) || 0) : null;
 const emReal = (v, moeda) => (Number(v) || 0) * ((moeda || 'BRL') === 'USD' ? cot() : (moeda === 'EUR' ? cot() * 1.08 : 1));
 const fmt = (v, moeda = 'BRL') => (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: moeda, maximumFractionDigits: 0 });
-const valorDe = it => it.dados.valor ? fmt(it.dados.valor, it.dados.moeda || 'BRL') : '';
+const valorDe = it => custoMilhas(it.dados) != null ? fmt(valorItem(it)) : it.dados.valor ? fmt(it.dados.valor, it.dados.moeda || 'BRL') : '';
+const valorItem = it => { const m = custoMilhas(it.dados); return m != null ? m + emReal(it.dados.valor, it.dados.moeda) : emReal(it.dados.valor, it.dados.moeda); };
 
 /* ---------- foto de fundo ---------- */
 const FOTO_PADRAO = { url: 'https://images.unsplash.com/photo-1565444007614-6b38c78224df?w=1200&q=70&fm=jpg&fit=crop', autor: 'Kornél Máhl', link: 'https://unsplash.com/photos/rLASmVucW4c' };
@@ -152,10 +155,11 @@ function formViagem(v) {
     <label for="fDest">Destino</label><input id="fDest" value="${esc(v?.destino || '')}" placeholder="Ex.: Nova York, EUA">
     <div class="duas"><div><label for="fIni">Ida</label><input id="fIni" type="date" required value="${esc(v?.inicio || '')}"></div><div><label for="fFim">Volta</label><input id="fFim" type="date" required value="${esc(v?.fim || '')}"></div></div>
     <div class="duas"><div><label for="fOrc">Orçamento total (R$)</label><input id="fOrc" type="number" inputmode="decimal" value="${esc(d.orcamento || '')}"></div><div><label for="fCot">Dólar hoje (R$)</label><input id="fCot" type="number" step="0.01" inputmode="decimal" value="${esc(d.cotacao || '5.50')}"></div></div>
+    <label for="fMil">Custo do milheiro (R$ por 1.000 milhas)</label><input id="fMil" type="number" step="0.5" inputmode="decimal" value="${esc(d.milheiro || 17)}">
     <label for="fEmoji">Ícone</label><select id="fEmoji">${EMOJIS.map(e => `<option${e === (d.emoji || '🗽') ? ' selected' : ''}>${e}</option>`).join('')}</select>
     <div class="rodape"><button type="button" class="fantasma" value="x">Cancelar</button><button type="submit" value="ok">${v ? 'Salvar' : 'Criar viagem'}</button></div>
     ${v ? '<p style="margin-top:18px"><button type="button" class="fantasma pq" id="apagarV">Apagar esta viagem</button></p>' : ''}`, async () => {
-    const reg = { nome: $('fNome').value.trim(), destino: $('fDest').value.trim(), inicio: $('fIni').value, fim: $('fFim').value, dados: { ...(v ? {} : (fotoCasal() ? { foto: fotoCasal() } : {})), ...d, orcamento: Number($('fOrc').value) || null, cotacao: Number($('fCot').value) || 5.5, emoji: $('fEmoji').value } };
+    const reg = { nome: $('fNome').value.trim(), destino: $('fDest').value.trim(), inicio: $('fIni').value, fim: $('fFim').value, dados: { ...(v ? {} : (fotoCasal() ? { foto: fotoCasal() } : {})), ...d, orcamento: Number($('fOrc').value) || null, cotacao: Number($('fCot').value) || 5.5, milheiro: Number($('fMil').value) || 17, emoji: $('fEmoji').value } };
     if (!reg.nome) return false;
     const r = v ? await sb.from('viagens').update(reg).eq('id', v.id).select().single() : await sb.from('viagens').insert(reg).select().single();
     if (r.error) { alert('Não salvou: ' + r.error.message); return false; }
@@ -186,7 +190,7 @@ function ligarAcoes() {
 /* ---- Resumo (painel da viagem) ---- */
 function totaisGastos() {
   let previsto = 0;
-  ['voo', 'hospedagem', 'carro', 'passeio', 'evento'].forEach(t => doTipo(t).forEach(i => previsto += emReal(i.dados.valor, i.dados.moeda)));
+  ['voo', 'hospedagem', 'carro', 'passeio', 'evento'].forEach(t => doTipo(t).forEach(i => previsto += valorItem(i)));
   const g = doTipo('gasto');
   previsto += g.filter(x => x.dados.situacao === 'Previsto').reduce((a, x) => a + emReal(x.dados.valor, x.dados.moeda), 0);
   const pago = g.filter(x => x.dados.situacao !== 'Previsto').reduce((a, x) => a + emReal(x.dados.valor, x.dados.moeda), 0);
@@ -251,7 +255,7 @@ function eventosDoDia(d) {
 function abaRoteiro() {
   const dias = diasEntre(V.inicio, V.fim), h = hojeISO();
   tela.innerHTML = `<div class="cab"><h2>Roteiro dia a dia</h2></div>` + (dias.length ? dias.map((d, i) => {
-    const ev = eventosDoDia(d), custo = ev.filter(e => !e.semValor).reduce((s, e) => s + emReal(e.it.dados.valor, e.it.dados.moeda), 0);
+    const ev = eventosDoDia(d), custo = ev.filter(e => !e.semValor).reduce((s, e) => s + valorItem(e.it), 0);
     const gastoDia = doTipo('gasto').filter(g => g.dados.data === d && g.dados.situacao !== 'Previsto').reduce((s, g) => s + emReal(g.dados.valor, g.dados.moeda), 0);
     return `<section class="cartao dia${d === h ? ' hoje' : ''}" id="dia-${d}"><div class="dcab"><h3>Dia ${i + 1} · ${diaLongo(d)}</h3><span class="mut">${custo ? 'previsto ' + fmt(custo) : ''}${gastoDia ? ' · gasto ' + fmt(gastoDia) : ''}</span></div>
       ${ev.length ? ev.map(e => `<div class="ev"><span class="hora">${esc(e.h || '—')}</span><div><div>${esc(e.t)}</div>${e.it.dados.endereco ? `<a class="mut" style="font-size:13px" target="_blank" rel="noopener" href="${gmaps(e.it)}">📍 ${esc(e.it.dados.endereco)}</a>` : ''}</div><span class="val">${e.semValor ? '' : esc(valorDe(e.it))}${e.it.tipo === 'evento' ? `<br><button class="fantasma pq" data-ed="${e.it.id}" aria-label="Editar ${esc(e.t)}">✏️</button>` : ''}</span></div>`).join('') : '<p class="mut" style="margin:0">Dia livre por enquanto.</p>'}
@@ -273,7 +277,7 @@ function abaVoos() {
       <div class="rota"><div><div class="cod">${esc((d.origem || '???').toUpperCase())}</div><div class="mut" style="font:14px Inter">${horaDe(d.partida)} · ${esc(o ? o[0] : '')}</div></div>
       <div class="seta"><span>${duracao(dur)}</span></div>
       <div style="text-align:right"><div class="cod">${esc((d.destino || '???').toUpperCase())}</div><div class="mut" style="font:14px Inter">${horaDe(d.chegada)} · ${esc(de ? de[0] : '')}</div></div></div>
-      <div class="kv">${d.terminal ? `<span>Terminal <b>${esc(d.terminal)}</b></span>` : ''}${d.assento ? `<span>Assentos <b>${esc(d.assento)}</b></span>` : ''}${d.localizador ? `<span>Reserva <b>${esc(d.localizador)}</b></span>` : ''}${d.bagagem ? `<span>🧳 ${esc(d.bagagem)}</span>` : ''}${d.valor ? `<span>${esc(valorDe(v.it))}</span>` : ''}</div>
+      <div class="kv">${d.terminal ? `<span>Terminal <b>${esc(d.terminal)}</b></span>` : ''}${d.assento ? `<span>Assentos <b>${esc(d.assento)}</b></span>` : ''}${d.localizador ? `<span>Reserva <b>${esc(d.localizador)}</b></span>` : ''}${d.bagagem ? `<span>🧳 ${esc(d.bagagem)}</span>` : ''}${(d.valor || d.milhas) ? `<span><b>${esc(valorDe(v.it))}</b>${d.milhas ? ` · ${Number(d.milhas).toLocaleString('pt-BR')} milhas × R$ ${milheiro()} + taxa ${fmt(d.taxa || 0)}` : ''}</span>` : ''}</div>
       ${(!o || !de) ? `<p class="dica">⚠️ Não conheço o fuso de ${esc(!o ? d.origem : d.destino)}: os horários aparecem como estão, sem converter.</p>` : ''}
       ${d.notas ? `<p class="mut" style="margin:4px 0 0;white-space:pre-wrap">${esc(d.notas)}</p>` : ''}
       <div class="acoes"><a class="botao fantasma pq" target="_blank" rel="noopener" href="https://www.google.com/search?q=${encodeURIComponent('salas vip aeroporto ' + (d.origem || ''))}">🛋️ Salas VIP em ${esc((d.origem || '').toUpperCase())}</a></div>
@@ -322,7 +326,7 @@ function abaPasseios() {
 function abaGastos() {
   const grupos = [['Voos', 'voo'], ['Hospedagem', 'hospedagem'], ['Carro', 'carro'], ['Passeios', 'passeio'], ['Roteiro', 'evento']];
   let previsto = 0; const linhas = [];
-  grupos.forEach(([nome, t]) => { const s = doTipo(t).reduce((a, i) => a + emReal(i.dados.valor, i.dados.moeda), 0); if (s) { previsto += s; linhas.push([nome, s]); } });
+  grupos.forEach(([nome, t]) => { const s = doTipo(t).reduce((a, i) => a + valorItem(i), 0); if (s) { previsto += s; linhas.push([nome, s]); } });
   const gastos = doTipo('gasto').sort((a, b) => (b.dados.data || '').localeCompare(a.dados.data || ''));
   const gPrev = gastos.filter(g => g.dados.situacao === 'Previsto').reduce((a, g) => a + emReal(g.dados.valor, g.dados.moeda), 0);
   const gPago = gastos.filter(g => g.dados.situacao !== 'Previsto').reduce((a, g) => a + emReal(g.dados.valor, g.dados.moeda), 0);
@@ -412,7 +416,7 @@ async function abaMais() {
   const { count } = await sb.from('membros').select('*', { count: 'exact', head: true }).eq('viagem_id', V.id);
   const vip = V.dados.vip || {}, aeros = [...new Set(doTipo('voo').flatMap(v => [(v.dados.origem || '').toUpperCase(), (v.dados.destino || '').toUpperCase()]).filter(Boolean))];
   tela.innerHTML = `<div class="cab"><h2>Viagem</h2><button class="fantasma" id="edV">Editar dados</button></div>
-  <div class="cartao"><div class="kv"><span>Destino <b>${esc(V.destino || '—')}</b></span><span>Datas <b>${dataBR(V.inicio)} a ${dataBR(V.fim)}</b></span><span>Orçamento <b>${V.dados.orcamento ? fmt(V.dados.orcamento) : '—'}</b></span><span>Dólar <b>R$ ${cot().toFixed(2)}</b></span></div></div>
+  <div class="cartao"><div class="kv"><span>Destino <b>${esc(V.destino || '—')}</b></span><span>Datas <b>${dataBR(V.inicio)} a ${dataBR(V.fim)}</b></span><span>Orçamento <b>${V.dados.orcamento ? fmt(V.dados.orcamento) : '—'}</b></span><span>Dólar <b>R$ ${cot().toFixed(2)}</b></span><span>Milheiro <b>R$ ${milheiro()}</b></span></div></div>
   <div class="cartao" style="margin-top:12px"><h3>🏙️ Foto da capa</h3><p class="dica" style="margin-top:0">A foto do lugar que aparece no cartão da viagem, na tela inicial.</p>
     <div class="acoes"><label class="botao fantasma pq" for="capaArq" style="margin:0;color:var(--ink)">📷 Escolher foto da capa</label></div>
     <input type="file" id="capaArq" accept="image/*" hidden><p class="dica" id="capaMsg">${V.dados.capa && V.dados.capa.autor ? `Foto: <a target="_blank" rel="noopener" href="${esc(V.dados.capa.link)}">${esc(V.dados.capa.autor)}</a> / Unsplash` : ''}</p></div>
