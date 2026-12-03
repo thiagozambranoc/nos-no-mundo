@@ -133,24 +133,22 @@ async function geocodificar(endereco) {
 /* ---- Notificações (contagem diária para as viagens) ---- */
 const VAPID_PUB = 'BAOXO5C5J0Lwuzbdgvo19pMwbmnMwW07XujDA6Hxt-gNhMX2FHZE30p_5GI5btvBmgH9WeJ7_CD9yBZ8gqdMK_0';
 const b64u = t => { const p = '='.repeat((4 - t.length % 4) % 4), r = atob((t + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(r, c => c.charCodeAt(0)); };
-function avisosHTML() {
-  if (!('Notification' in window) || !('serviceWorker' in navigator)) return `<div class="cartao avisos"><b>🔔 Contagem da viagem</b><p class="dica" style="margin:4px 0 0">Para receber os avisos no iPhone, adicione o app à Tela de Início (Compartilhar → Adicionar à Tela de Início) e abra por lá.</p></div>`;
-  if (Notification.permission === 'granted' && localStorage.getItem('nnmPush')) return '';
-  return `<div class="cartao avisos"><b>🔔 Contagem da viagem</b><p class="dica" style="margin:4px 0 8px">Todo dia às 11h, quando faltarem 90 dias ou menos: "faltam X dias" e uma dica para ir se preparando.</p><button class="pq" id="ativarPush">Ativar notificações</button> <span class="mut" id="pushMsg" role="status"></span></div>`;
-}
+function pushPronto() { return 'Notification' in window && Notification.permission === 'granted' && localStorage.getItem('nnmPush'); }
+function botaoPushHTML() { return pushPronto() ? '' : `<button class="fantasma mini" id="ativarPush">🔔 Ativar notificações</button>`; }
 async function ativarPush() {
-  const msg = $('pushMsg');
+  const msg = { set textContent(t) { const b = $('ativarPush'); if (b) b.textContent = t; } };
+  if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) { alert('Para ativar no iPhone: abra o app pelo ícone da Tela de Início (Compartilhar → Adicionar à Tela de Início).'); return; }
   try {
     msg.textContent = 'Ativando…';
     const perm = await Notification.requestPermission();
-    if (perm !== 'granted') { msg.textContent = 'Bloqueado. Libere em Ajustes → Notificações → Nós no Mundo.'; return; }
+    if (perm !== 'granted') { msg.textContent = '🔔 Ativar notificações'; alert('As notificações estão bloqueadas. Libere em Ajustes → Notificações → Nós no Mundo.'); return; }
     const reg = await navigator.serviceWorker.ready;
     const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(VAPID_PUB) });
     const j = sub.toJSON();
     const { error } = await sb.from('push_inscricoes').upsert({ endpoint: j.endpoint, inscricao: j, aparelho: navigator.userAgent.slice(0, 120), desativado: false });
     if (error) throw error;
-    localStorage.setItem('nnmPush', '1'); msg.textContent = '✅ Ativado! O primeiro aviso chega amanhã às 11h.';
-  } catch (e) { msg.textContent = 'Não deu para ativar: ' + (e.message || e); }
+    localStorage.setItem('nnmPush', '1'); msg.textContent = '✅ Notificações ativadas'; alert('✅ Notificações ativadas! A contagem chega todo dia às 11h.');
+  } catch (e) { msg.textContent = '🔔 Ativar notificações'; alert('Não deu para ativar: ' + (e.message || e)); }
 }
 function desenharInicio() {
   document.body.classList.add('inicio'); $('voltar').hidden = true; $('marca').hidden = true; $('abas').hidden = true;
@@ -164,8 +162,7 @@ function desenharInicio() {
     return `<article class="cartao vcard" data-v="${v.id}" data-foto="${esc(JSON.stringify(v.dados.capa || v.dados.foto || null))}" tabindex="0" role="link" aria-label="Abrir ${esc(v.nome)}"><span class="emoji" aria-hidden="true">${esc(v.dados.emoji || '🌎')}</span>
       <span class="falta">${txt}</span><h3>${esc(v.nome)}</h3><span class="mut">${esc(v.destino || '')}${v.inicio ? ' · ' + dataBR(v.inicio) + ' a ' + dataBR(v.fim) : ''}</span></article>`;
   }).join('') : `<div class="cartao vazio">Nenhuma viagem ainda.<br>Toque em <b>+ Nova viagem</b> para começar a primeira. 🌎</div>`}</div>
-  ${avisosHTML()}
-  <p class="mut" style="margin-top:24px;text-align:center"><button class="fantasma pq" id="sair">Sair</button></p>
+  <p class="rodape-ini">${botaoPushHTML()}<button class="fantasma mini" id="sair">Sair</button></p>
   ${(() => { const f = (proxima && proxima.dados.foto) || fotoCasal(); const c = f ? (f.autor ? f : null) : FOTO_PADRAO; return c ? `<p class="credito">Foto de fundo: <a target="_blank" rel="noopener" href="${esc(c.link)}">${esc(c.autor)}</a> / Unsplash</p>` : ''; })()}`;
   $('novaV').onclick = () => formViagem();
   $('sair').onclick = async () => { await sb.auth.signOut(); };
@@ -493,7 +490,7 @@ async function abaMais() {
   const { data: conv } = await sb.from('convites').select('email').eq('viagem_id', V.id);
   const { count } = await sb.from('membros').select('*', { count: 'exact', head: true }).eq('viagem_id', V.id);
   const vip = V.dados.vip || {}, aeros = [...new Set(doTipo('voo').flatMap(v => [(v.dados.origem || '').toUpperCase(), (v.dados.destino || '').toUpperCase()]).filter(Boolean))];
-  tela.innerHTML = `<div class="cab"><h2>Viagem</h2><button class="fantasma" id="edV">Editar dados</button></div>${avisosHTML()}
+  tela.innerHTML = `<div class="cab"><h2>Viagem</h2><button class="fantasma" id="edV">Editar dados</button></div>
   <div class="cartao"><div class="kv"><span>Destino <b>${esc(V.destino || '—')}</b></span><span>Datas <b>${dataBR(V.inicio)} a ${dataBR(V.fim)}</b></span><span>Orçamento <b>${V.dados.orcamento ? fmt(V.dados.orcamento) : '—'}</b></span><span>Dólar <b>R$ ${cot().toFixed(2)}</b></span><span>Milheiro <b>R$ ${milheiro()}</b></span></div></div>
   <div class="cartao" style="margin-top:12px"><h3>🏙️ Foto da capa</h3><p class="dica" style="margin-top:0">A foto do lugar que aparece no cartão da viagem, na tela inicial.</p>
     <div class="acoes"><label class="botao fantasma pq" for="capaArq" style="margin:0;color:var(--ink)">📷 Escolher foto da capa</label></div>
@@ -506,7 +503,6 @@ async function abaMais() {
     ${(conv || []).length ? `<p class="dica">Convite pendente: ${conv.map(c => esc(c.email)).join(', ')}. Quando ela criar a conta com esse e-mail, a viagem aparece pra ela.</p>` : ''}</div>
   <div class="cartao" style="margin-top:12px"><h3>🛋️ Salas VIP</h3><p class="dica" style="margin-top:0">Anote as salas VIP que vocês podem usar em cada aeroporto (cartão de crédito, LoungeKey, Priority Pass…). Aparece nas conexões.</p>
     ${aeros.length ? aeros.map(c => `<label for="vip-${c}">${c}${AEROPORTOS[c] ? ' · ' + esc(AEROPORTOS[c][1]) : ''}</label><input id="vip-${c}" data-vip="${c}" value="${esc(vip[c] || '')}" placeholder="Ex.: Sala VIP W Premium (Terminal 3) · Priority Pass">`).join('') + '<div class="acoes"><button class="pq" id="salvaVip">Salvar salas VIP</button></div>' : '<p class="mut">Adicione os voos primeiro.</p>'}</div>`;
-  if ($('ativarPush')) $('ativarPush').onclick = ativarPush;
   $('edV').onclick = () => formViagem(V);
   $('capaArq').onchange = async e => { const f = e.target.files[0]; if (!f) return; $('capaMsg').textContent = 'Enviando…';
     const caminho = `${V.id}/capa-${crypto.randomUUID()}.${(f.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg')}`;
