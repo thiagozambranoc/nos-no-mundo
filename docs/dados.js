@@ -68,7 +68,7 @@ const CAMPOS = {
     ['checkin', 'Check-in', 'datetime-local'], ['checkout', 'Check-out', 'datetime-local'],
     ['reserva', 'Código da reserva', 'text'], ['telefone', 'Telefone', 'tel'], ['link', 'Link', 'url'],
     ['valor', 'Valor da reserva', 'valor'], ['pagamento', 'Pagamento', 'select', ['Pago', 'Pagar até a viagem', 'Pagar lá']], ['pagar_ate', 'Pagar até (se ainda não pagou)', 'date'],
-    ['taxa_local', 'Taxas cobradas lá no hotel (mesma moeda)', 'number', 'Ex.: resort fee, city tax'], ['notas', 'Observações', 'textarea'], ['aviso', '⚠️ Aviso importante (aparece em destaque)', 'text'],
+    ['taxa_local', 'Taxas cobradas lá no hotel (mesma moeda)', 'number', 'Ex.: resort fee, city tax'], ['caucao_usd', 'Caução no check-in (US$, devolvido depois)', 'number', 'Ex.: 50'], ['notas', 'Observações', 'textarea'], ['aviso', '⚠️ Aviso importante (aparece em destaque)', 'text'],
   ],
   passeio: [
     ['nome', 'Passeio / lugar', 'text', 'Ex.: Top of the Rock'], ['data', 'Dia', 'date'], ['hora', 'Horário', 'time'],
