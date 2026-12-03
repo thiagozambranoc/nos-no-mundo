@@ -66,8 +66,8 @@ $('lgForm').addEventListener('submit', entrar);
 
 async function iniciar() {
   const { data } = await sb.auth.getSession();
-  if (!data.session) { $('login').hidden = false; return; }
-  eu = data.session.user; $('login').hidden = true;
+  if (!data.session) { $('login').hidden = false; $('topo').hidden = true; return; }
+  eu = data.session.user; $('login').hidden = true; $('topo').hidden = false;
   await sb.rpc('aceitar_convites');
   await carregarViagens();
   rota();
@@ -126,7 +126,7 @@ async function geocodificar(endereco) {
 
 /* ---------- tela inicial: viagens ---------- */
 function desenharInicio() {
-  $('voltar').hidden = true; $('abas').hidden = true;
+  $('voltar').hidden = true; $('marca').hidden = false; $('abas').hidden = true;
   $('tTitulo').textContent = 'Nós no Mundo'; $('tSub').textContent = 'nossa rota a dois';
   const h = hojeISO();
   const proxima = viagens.find(v => (v.fim || '9') >= h) || viagens[0]; fundo(proxima ? proxima.dados.foto : null);
@@ -167,7 +167,7 @@ function formViagem(v) {
 const ABAS = [['roteiro', '📅', 'Roteiro'], ['voos', '✈️', 'Voos'], ['hospedagem', '🏨', 'Estadia'], ['passeios', '🎟️', 'Passeios'], ['gastos', '💰', 'Gastos'], ['docs', '📎', 'Docs'], ['mapa', '🗺️', 'Mapa'], ['mais', '⚙️', 'Viagem']];
 function desenharViagem(silencioso) {
   if (!silencioso) fundo(V.dados.foto);
-  $('voltar').hidden = false; $('abas').hidden = false;
+  $('voltar').hidden = false; $('marca').hidden = true; $('abas').hidden = false;
   $('tTitulo').textContent = `${V.dados.emoji || '🌎'} ${V.nome}`; $('tSub').textContent = `${V.destino || ''}${V.inicio ? ' · ' + dataBR(V.inicio) + ' a ' + dataBR(V.fim) : ''}`;
   $('abas').innerHTML = ABAS.map(([id, ic, nm]) => `<button class="${id === aba ? 'on' : ''}" data-aba="${id}" aria-current="${id === aba ? 'page' : 'false'}"><span aria-hidden="true">${ic}</span>${nm}</button>`).join('');
   $('abas').querySelectorAll('[data-aba]').forEach(b => b.onclick = () => location.hash = `#v/${V.id}/${b.dataset.aba}`);
