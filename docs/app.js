@@ -79,13 +79,16 @@ let travado = false, saiuEm = 0;
 async function bioDisponivel() { try { return !!(window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()); } catch (_) { return false; } }
 function travar() { travado = true; $('trava').hidden = false; $('trvMsg').textContent = ''; }
 function destravar() { travado = false; $('trava').hidden = true; }
+let pedindo = false;
 async function pedirFaceID() {
   const b = bioGuardado(); if (!b) return destravar();
+  if (pedindo) return; pedindo = true;
   $('trvMsg').textContent = '';
   try {
     await navigator.credentials.get({ publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)), allowCredentials: [{ type: 'public-key', id: b64u(b.id) }], userVerification: 'required', timeout: 60000 } });
     destravar();
-  } catch (e) { $('trvMsg').textContent = 'Toque no botão para tentar de novo.'; }
+  } catch (e) { $('trvMsg').textContent = 'Não reconheceu. Toque no botão para tentar de novo.'; }
+  finally { pedindo = false; }
 }
 async function ligarFaceID() {
   if (!(await bioDisponivel())) { alert('Este aparelho não tem Face ID disponível para o app. No iPhone, abra o Nós no Mundo pelo ícone da Tela de Início.'); return; }
@@ -110,14 +113,16 @@ $('trvSenha').onclick = async () => { localStorage.removeItem('nnmBio'); destrav
 if (bioGuardado()) travar(); // cobre a tela antes de qualquer coisa aparecer
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { saiuEm = Date.now(); return; }
-  if (eu && bioLigado() && !travado && saiuEm && Date.now() - saiuEm > BIO_MIN * 60000) { travar(); pedirFaceID(); }
+  if (eu && bioLigado() && !travado && saiuEm && Date.now() - saiuEm > BIO_MIN * 60000) travar();
 });
 
-async function iniciar() {
+let iniciando = null;
+function iniciar() { return iniciando || (iniciando = iniciar2().finally(() => { iniciando = null; })); }
+async function iniciar2() {
   const { data } = await sb.auth.getSession();
   if (!data.session) { destravar(); $('login').hidden = false; $('topo').hidden = true; return; }
   eu = data.session.user; $('login').hidden = true; $('topo').hidden = false;
-  if (bioLigado()) { travar(); pedirFaceID(); } else destravar();
+  if (bioLigado()) travar(); else destravar();
   await sb.rpc('aceitar_convites');
   await carregarViagens();
   rota();
