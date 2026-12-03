@@ -409,21 +409,40 @@ async function guardarDoc(it) {
 }
 
 /* ---- Mapa ---- */
+function paradas() { // hotéis em ordem: são as paradas da viagem
+  return doTipo('hospedagem').filter(h => h.dados.lat && h.dados.lon).sort((a, b) => (a.dados.checkin || '').localeCompare(b.dados.checkin || ''));
+}
 function abaMapa() {
-  tela.innerHTML = `<div class="cab"><h2>Mapa da viagem</h2></div><div id="mapa" role="application" aria-label="Mapa com os lugares da viagem"></div><p class="dica">Toque num ponto para abrir a rota no Google Maps. Os pontos aparecem quando o item tem endereço.</p>`;
+  const ps = paradas();
+  tela.innerHTML = `<div class="cab"><h2>Mapa da viagem</h2></div><div id="mapa" role="application" aria-label="Mapa com a rota e os lugares da viagem"></div>
+  <h3 style="margin-top:16px">📍 Paradas (${ps.length})</h3><div class="lista">${ps.map((h, k) => { const d = h.dados, n = d.checkin && d.checkout ? Math.round((new Date(d.checkout.slice(0, 10)) - new Date(d.checkin.slice(0, 10))) / 864e5) : null;
+    return `<article class="cartao item parada"><div class="par"><span><span class="num">${k + 1}</span> <b>${esc(d.nome)}</b></span>${n ? `<span class="mut">${n} ${n === 1 ? 'noite' : 'noites'}</span>` : ''}</div><div class="kv"><span>${dataBR(d.checkin)} → ${dataBR(d.checkout)}</span><span>${esc(d.endereco || '')}</span></div>
+    <div class="acoes"><button class="fantasma pq" data-foco="${k}">Ver no mapa</button><a class="botao fantasma pq" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(d.endereco || d.lat + ',' + d.lon)}">Como chegar (Google Maps)</a></div></article>`; }).join('') || '<div class="cartao vazio">Os hotéis com endereço aparecem aqui.</div>'}</div>
+  <p class="dica">Os passeios e programações com endereço também aparecem no mapa.</p>`;
   if (mapa) { mapa.remove(); mapa = null; }
-  mapa = L.map('mapa'); L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(mapa);
-  const pts = [], cor = { hospedagem: '🏨', passeio: '🎟️', evento: '📍', carro: '🚗' };
-  itens.filter(i => i.dados.lat && i.dados.lon).forEach(i => {
+  mapa = L.map('mapa'); L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { maxZoom: 19, attribution: '© OpenStreetMap · © CARTO' }).addTo(mapa);
+  const pts = [], marcas = [];
+  // rota dourada entre os hotéis
+  if (ps.length > 1) L.polyline(ps.map(h => [h.dados.lat, h.dados.lon]), { color: '#ffd84d', weight: 3, opacity: .85, dashArray: '6 8' }).addTo(mapa);
+  ps.forEach((h, k) => {
+    const d = h.dados, ic = L.divIcon({ html: `<div class="pino">${k + 1}</div>`, className: '', iconSize: [30, 30], iconAnchor: [15, 15] });
+    const m = L.marker([d.lat, d.lon], { icon: ic, title: d.nome }).addTo(mapa).bindPopup(`<b>${k + 1}. ${esc(d.nome)}</b><br>${dataBR(d.checkin)} → ${dataBR(d.checkout)}<br>${esc(d.endereco || '')}<br><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(d.endereco || d.lat + ',' + d.lon)}">Como chegar</a>`);
+    marcas.push(m); pts.push([d.lat, d.lon]);
+  });
+  const cor = { passeio: '🎟️', evento: '📍', carro: '🚗' };
+  itens.filter(i => i.tipo !== 'hospedagem' && i.dados.lat && i.dados.lon).forEach(i => {
     const nome = i.dados.nome || i.dados.titulo || i.dados.locadora || '';
-    const ic = L.divIcon({ html: `<div style="font-size:26px;line-height:1">${cor[i.tipo] || '📍'}</div>`, className: '', iconSize: [28, 28], iconAnchor: [14, 26] });
-    L.marker([i.dados.lat, i.dados.lon], { icon: ic, title: nome }).addTo(mapa).bindPopup(`<b>${esc(nome)}</b><br>${esc(i.dados.endereco || '')}<br><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(i.dados.endereco || i.dados.lat + ',' + i.dados.lon)}">Como chegar (Google Maps)</a>`);
+    L.marker([i.dados.lat, i.dados.lon], { icon: L.divIcon({ html: `<div style="font-size:24px;line-height:1">${cor[i.tipo] || '📍'}</div>`, className: '', iconSize: [26, 26], iconAnchor: [13, 24] }), title: nome }).addTo(mapa)
+      .bindPopup(`<b>${esc(nome)}</b><br>${esc(i.dados.endereco || '')}<br><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(i.dados.endereco || i.dados.lat + ',' + i.dados.lon)}">Como chegar</a>`);
     pts.push([i.dados.lat, i.dados.lon]);
   });
-  const destinos = new Set(doTipo('voo').map(v => (v.dados.destino || '').toUpperCase()));
-  destinos.forEach(c => { const a = AEROPORTOS[c]; if (!a) return; L.marker([a[3], a[4]], { icon: L.divIcon({ html: '<div style="font-size:24px">✈️</div>', className: '', iconSize: [26, 26] }), title: c }).addTo(mapa).bindPopup(`<b>${c}</b> · ${esc(a[1])}`); });
-  if (pts.length) mapa.fitBounds(pts, { padding: [40, 40], maxZoom: 14 });
-  else { const a = AEROPORTOS[[...destinos][0]]; mapa.setView(a ? [a[3], a[4]] : [40.758, -73.9855], 11); }
+  // foca na região principal (um hotel muito longe, como o de Bogotá, não esmaga o mapa)
+  const med = a => a.slice().sort((x, y) => x - y)[Math.floor(a.length / 2)];
+  const mLat = med(pts.map(p => p[0])), mLon = med(pts.map(p => p[1]));
+  const perto = pts.filter(p => Math.abs(p[0] - mLat) < 12 && Math.abs(p[1] - mLon) < 15);
+  const foco = perto.length ? perto : pts;
+  if (foco.length) mapa.fitBounds(foco, { padding: [30, 30], maxZoom: 13 }); else mapa.setView([40.758, -73.9855], 11);
+  tela.querySelectorAll('[data-foco]').forEach(b => b.onclick = () => { const m = marcas[+b.dataset.foco]; mapa.setView(m.getLatLng(), 14); m.openPopup(); $('mapa').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
   setTimeout(() => mapa.invalidateSize(), 200);
 }
 
