@@ -139,7 +139,7 @@ function desenharInicio() {
       <span class="falta">${txt}</span><h3>${esc(v.nome)}</h3><span class="mut">${esc(v.destino || '')}${v.inicio ? ' · ' + dataBR(v.inicio) + ' a ' + dataBR(v.fim) : ''}</span></article>`;
   }).join('') : `<div class="cartao vazio">Nenhuma viagem ainda.<br>Toque em <b>+ Nova viagem</b> para começar a primeira. 🌎</div>`}</div>
   <p class="mut" style="margin-top:24px;text-align:center"><button class="fantasma pq" id="sair">Sair</button></p>
-  <p class="credito">Foto de fundo: <a target="_blank" rel="noopener" href="${(proxima && proxima.dados.foto && proxima.dados.foto.link) || FOTO_PADRAO.link}">${esc((proxima && proxima.dados.foto && proxima.dados.foto.autor) || FOTO_PADRAO.autor)}</a> / Unsplash</p>`;
+  ${(() => { const f = (proxima && proxima.dados.foto) || fotoCasal(); const c = f ? (f.autor ? f : null) : FOTO_PADRAO; return c ? `<p class="credito">Foto de fundo: <a target="_blank" rel="noopener" href="${esc(c.link)}">${esc(c.autor)}</a> / Unsplash</p>` : ''; })()}`;
   $('novaV').onclick = () => formViagem();
   $('sair').onclick = async () => { await sb.auth.signOut(); };
   tela.querySelectorAll('[data-foto]').forEach(async c => { const f = JSON.parse(c.dataset.foto); if (f) c.style.setProperty('--capa', `url("${await urlFoto(f)}")`); });
