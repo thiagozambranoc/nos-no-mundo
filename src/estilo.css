@@ -129,3 +129,11 @@ body.inicio #topo span{font:italic 600 18px Fraunces,Georgia,serif;color:var(--s
 
 .secao{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:10px 2px -2px;padding-bottom:6px;border-bottom:1px solid var(--linha)}.secao h3{margin:0;font-size:22px}
 .lista>.secao:first-child{margin-top:0}
+
+/* avisos */
+.aviso{background:rgba(255,92,122,.12);border:1px solid rgba(255,92,122,.45);color:#ffd6de;border-radius:12px;padding:10px 12px;font-size:14px;margin:4px 0}
+.aviso b{color:#ff8aa2;margin-right:4px}.aviso.pq2{padding:6px 10px;font-size:13px;margin-top:4px}
+.com-aviso{border-color:rgba(255,92,122,.55)}
+.marca-aviso{font-size:16px}
+.aviso-quadro{border-color:rgba(255,92,122,.55);margin-bottom:12px}.aviso-quadro h3{color:#ff8aa2}
+.lin3{display:grid;gap:2px;padding:8px 0;border-top:1px solid var(--linha);cursor:pointer;font-size:14px}.lin3 span{color:#ffd6de}

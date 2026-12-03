@@ -179,6 +179,7 @@ function desenharViagem(silencioso) {
   if (silencioso && aba === 'mapa') return; // não recria o mapa a cada atualização
   ({ resumo: abaResumo, roteiro: abaRoteiro, voos: abaVoos, hospedagem: abaHosp, passeios: abaPasseios, gastos: abaGastos, docs: abaDocs, mapa: abaMapa, mais: abaMais }[aba] || abaRoteiro)();
 }
+const avisoHTML = it => it.dados.aviso ? `<div class="aviso" role="note"><b>⚠️ Atenção</b> ${esc(it.dados.aviso)}</div>` : '';
 function botoesItem(it) { return `<div class="acoes"><button class="fantasma pq" data-ed="${it.id}">Editar</button><button class="fantasma pq" data-del="${it.id}">Apagar</button>${it.dados.lat ? `<a class="botao fantasma pq" target="_blank" rel="noopener" href="${gmaps(it)}">Abrir no Google Maps</a>` : ''}</div>`; }
 const gmaps = it => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(it.dados.endereco || (it.dados.lat + ',' + it.dados.lon))}`;
 function ligarAcoes() {
@@ -237,6 +238,7 @@ function abaResumo() {
     : `<div class="par"><span>Total até agora</span><b>${fmt(t.total)}</b></div><p class="dica">Defina o orçamento máximo da viagem:</p>`;
   const docs = doTipo('documento').length, off = JSON.parse(localStorage.getItem('docsOffline') || '[]').filter(id => itens.some(i => i.id === id)).length;
   tela.innerHTML = `<section class="cartao hero"><span class="falta">${topo}</span><h2>${esc(V.nome)}</h2><span class="mut">${esc(V.destino || '')} · ${dataBR(V.inicio)} a ${dataBR(V.fim)} · ${dias.length} dias</span></section>
+  ${(() => { const av = itens.filter(i => i.dados.aviso); return av.length ? `<section class="cartao aviso-quadro"><h3>⚠️ Atenção (${av.length})</h3>${av.map(i => `<div class="lin3" data-irit="${i.tipo === 'voo' ? 'voos' : i.tipo === 'passeio' ? 'passeios' : i.tipo === 'evento' ? 'roteiro' : 'hospedagem'}"><b>${esc(nomeItem(i))}</b><span>${esc(i.dados.aviso)}</span></div>`).join('')}</section>` : ''; })()}
   <div class="painel">
     <article class="cartao bloco" data-ir="voos" tabindex="0" role="link"><h3>✈️ Próximo voo</h3>${vooHTML}</article>
     <article class="cartao bloco" data-ir="hospedagem" tabindex="0" role="link"><h3>🏨 Estadia</h3>${hotelHTML}</article>
@@ -247,6 +249,7 @@ function abaResumo() {
     <article class="cartao bloco" data-ir="docs" tabindex="0" role="link"><h3>📎 Documentos</h3><div class="kv"><span><b>${docs}</b> documentos</span><span>${off ? `<b>${off}</b> guardados no celular` : 'nenhum guardado no celular ainda'}</span></div></article>
   </div>`;
   tela.querySelectorAll('[data-ir]').forEach(c => { const ir = e => { if (e.target.closest('form,button,input')) return; location.hash = `#v/${V.id}/${c.dataset.ir}`; }; c.onclick = ir; c.onkeydown = e => { if (e.key === 'Enter' && e.target === c) ir(e); }; });
+  tela.querySelectorAll('[data-irit]').forEach(x => x.onclick = () => location.hash = `#v/${V.id}/${x.dataset.irit}`);
   const ob = tela.querySelector('[data-orc]'); if (ob) ob.onclick = () => { $('orcForm').hidden = false; $('orcVal').focus(); };
   $('orcForm').onsubmit = async e => { e.preventDefault(); const v = Number($('orcVal').value) || null; V.dados = { ...V.dados, orcamento: v }; await sb.from('viagens').update({ dados: V.dados }).eq('id', V.id); abaResumo(); };
 }
@@ -267,7 +270,7 @@ function abaRoteiro() {
     const ev = eventosDoDia(d), custo = ev.filter(e => !e.semValor).reduce((s, e) => s + valorItem(e.it), 0);
     const gastoDia = doTipo('gasto').filter(g => g.dados.data === d && g.dados.situacao !== 'Previsto').reduce((s, g) => s + emReal(g.dados.valor, g.dados.moeda), 0);
     return `<section class="cartao dia${d === h ? ' hoje' : ''}" id="dia-${d}"><div class="dcab"><h3>Dia ${i + 1} · ${diaLongo(d)}</h3><span class="mut">${custo ? 'previsto ' + fmt(custo) : ''}${gastoDia ? ' · gasto ' + fmt(gastoDia) : ''}</span></div>
-      ${ev.length ? ev.map(e => `<div class="ev"><span class="hora">${esc(e.h || '—')}</span><div><div>${esc(e.t)}</div>${e.it.dados.endereco ? `<a class="mut" style="font-size:13px" target="_blank" rel="noopener" href="${gmaps(e.it)}">📍 ${esc(e.it.dados.endereco)}</a>` : ''}</div><span class="val">${e.semValor ? '' : esc(valorDe(e.it))}${e.it.tipo === 'evento' ? `<br><button class="fantasma pq" data-ed="${e.it.id}" aria-label="Editar ${esc(e.t)}">✏️</button>` : ''}</span></div>`).join('') : '<p class="mut" style="margin:0">Dia livre por enquanto.</p>'}
+      ${ev.length ? ev.map(e => `<div class="ev"><span class="hora">${esc(e.h || '—')}</span><div><div>${esc(e.t)}${e.it.dados.aviso ? ' <span class="marca-aviso">⚠️</span>' : ''}</div>${e.it.dados.aviso ? `<div class="aviso pq2">${esc(e.it.dados.aviso)}</div>` : ''}${e.it.dados.endereco ? `<a class="mut" style="font-size:13px" target="_blank" rel="noopener" href="${gmaps(e.it)}">📍 ${esc(e.it.dados.endereco)}</a>` : ''}</div><span class="val">${e.semValor ? '' : esc(valorDe(e.it))}${e.it.tipo === 'evento' ? `<br><button class="fantasma pq" data-ed="${e.it.id}" aria-label="Editar ${esc(e.t)}">✏️</button>` : ''}</span></div>`).join('') : '<p class="mut" style="margin:0">Dia livre por enquanto.</p>'}
       <div class="acoes" style="margin-top:10px"><button class="fantasma pq" data-novo="evento" data-dia="${d}">+ Adicionar neste dia</button></div></section>`;
   }).join('') : '<div class="cartao vazio">Coloque as datas de ida e volta na aba ⚙️ Viagem.</div>');
   ligarAcoes();
@@ -287,7 +290,7 @@ function abaVoos() {
     const g = grupo(v); if (g && g !== ultimoGrupo) { const doG = voos.filter(x => grupo(x) === g); html += `<div class="secao"><h3>${TIT[g]}</h3><span class="mut">${doG.length} ${doG.length > 1 ? 'voos' : 'voo'} · ${dataBR(doG[0].it.dados.partida)}${doG.length > 1 ? ' a ' + dataBR(doG[doG.length - 1].it.dados.chegada || doG[doG.length - 1].it.dados.partida) : ''}</span></div>`; ultimoGrupo = g; }
     const d = v.it.dados, o = AEROPORTOS[(d.origem || '').toUpperCase()], de = AEROPORTOS[(d.destino || '').toUpperCase()];
     const dur = v.p && v.c ? (v.c - v.p) / 60000 : null;
-    html += `<article class="cartao item voo"><span class="mut">${esc(d.companhia || '')} ${esc(d.numero || '')} · ${d.partida ? diaLongo(d.partida.slice(0, 10)) : ''}</span>
+    html += `<article class="cartao item voo${d.aviso ? ' com-aviso' : ''}">${avisoHTML(v.it)}<span class="mut">${esc(d.companhia || '')} ${esc(d.numero || '')} · ${d.partida ? diaLongo(d.partida.slice(0, 10)) : ''}</span>
       <div class="rota"><div><div class="cod">${esc((d.origem || '???').toUpperCase())}</div><div class="mut" style="font:14px Inter">${horaDe(d.partida)} · ${esc(o ? o[0] : '')}</div></div>
       <div class="seta"><span>${duracao(dur)}</span></div>
       <div style="text-align:right"><div class="cod">${esc((d.destino || '???').toUpperCase())}</div><div class="mut" style="font:14px Inter">${horaDe(d.chegada)} · ${esc(de ? de[0] : '')}</div></div></div>
@@ -319,7 +322,7 @@ function abaHosp() {
   const cs = doTipo('carro');
   tela.innerHTML = `<div class="cab"><h2>Hospedagem</h2><button data-novo="hospedagem">+ Hospedagem</button></div><div class="lista">
   ${hs.length ? hs.map(it => { const d = it.dados, n = d.checkin && d.checkout ? Math.round((new Date(d.checkout.slice(0, 10)) - new Date(d.checkin.slice(0, 10))) / 864e5) : null;
-    return `<article class="cartao item"><h3>🏨 ${esc(d.nome)}</h3><div class="kv"><span>Check-in <b>${d.checkin ? dataBR(d.checkin) + ' ' + horaDe(d.checkin) : '—'}</b></span><span>Check-out <b>${d.checkout ? dataBR(d.checkout) + ' ' + horaDe(d.checkout) : '—'}</b></span>${n ? `<span><b>${n}</b> noites</span>` : ''}${d.reserva ? `<span>Reserva <b>${esc(d.reserva)}</b></span>` : ''}${d.valor ? `<span>${esc(valorDe(it))}${n ? ' · ' + fmt(emReal(d.valor, d.moeda) / n) + '/noite' : ''}</span>` : ''}${d.valor ? `<span class="pilula ${balde(it) === 'antes' ? 'p-ok' : 'p-alerta'}">${balde(it) === 'antes' ? '✅ Pago' : balde(it) === 'falta' ? '⏳ Pagar' + (d.pagar_ate ? ' até ' + dataBR(d.pagar_ate) : ' até a viagem') : '🗽 Pagar lá'}</span>` : ''}${d.taxa_local ? `<span>+ taxas lá <b>${esc(fmt(d.taxa_local, d.moeda || 'BRL'))}</b></span>` : ''}</div>
+    return `<article class="cartao item${d.aviso ? ' com-aviso' : ''}"><h3>🏨 ${esc(d.nome)}${d.aviso ? ' <span class="marca-aviso" aria-label="tem aviso">⚠️</span>' : ''}</h3>${avisoHTML(it)}<div class="kv"><span>Check-in <b>${d.checkin ? dataBR(d.checkin) + ' ' + horaDe(d.checkin) : '—'}</b></span><span>Check-out <b>${d.checkout ? dataBR(d.checkout) + ' ' + horaDe(d.checkout) : '—'}</b></span>${n ? `<span><b>${n}</b> noites</span>` : ''}${d.reserva ? `<span>Reserva <b>${esc(d.reserva)}</b></span>` : ''}${d.valor ? `<span>${esc(valorDe(it))}${n ? ' · ' + fmt(emReal(d.valor, d.moeda) / n) + '/noite' : ''}</span>` : ''}${d.valor ? `<span class="pilula ${balde(it) === 'antes' ? 'p-ok' : 'p-alerta'}">${balde(it) === 'antes' ? '✅ Pago' : balde(it) === 'falta' ? '⏳ Pagar' + (d.pagar_ate ? ' até ' + dataBR(d.pagar_ate) : ' até a viagem') : '🗽 Pagar lá'}</span>` : ''}${d.taxa_local ? `<span>+ taxas lá <b>${esc(fmt(d.taxa_local, d.moeda || 'BRL'))}</b></span>` : ''}</div>
     ${d.endereco ? `<div class="mut">📍 ${esc(d.endereco)}</div>` : ''}${d.telefone ? `<a href="tel:${esc(d.telefone)}">📞 ${esc(d.telefone)}</a>` : ''}${d.link ? `<a target="_blank" rel="noopener" href="${esc(d.link)}">🔗 Ver reserva</a>` : ''}
     ${d.notas ? `<p class="mut" style="margin:4px 0 0;white-space:pre-wrap">${esc(d.notas)}</p>` : ''}${botoesItem(it)}</article>`; }).join('') : '<div class="cartao vazio">Nenhuma hospedagem ainda.</div>'}</div>
   <div class="cab" style="margin-top:22px"><h2>Aluguel de carro</h2><button class="fantasma" data-novo="carro">+ Carro</button></div><div class="lista">
@@ -331,7 +334,7 @@ function abaHosp() {
 function abaPasseios() {
   const ps = doTipo('passeio').sort((a, b) => ((a.dados.data || '9') + (a.dados.hora || '')).localeCompare((b.dados.data || '9') + (b.dados.hora || '')));
   tela.innerHTML = `<div class="cab"><h2>Passeios</h2><button data-novo="passeio">+ Passeio</button></div><div class="lista">
-  ${ps.length ? ps.map(it => { const d = it.dados; return `<article class="cartao item"><h3>🎟️ ${esc(d.nome)}</h3><div class="kv"><span><b>${d.data ? diaLongo(d.data) : 'sem dia ainda'}</b>${d.hora ? ' às ' + esc(d.hora) : ''}</span><span class="pilula ${d.reservado ? 'p-ok' : 'p-alerta'}">${d.reservado ? '✅ Reservado' : 'Falta comprar'}</span>${d.valor ? `<span>${esc(valorDe(it))}</span>` : ''}</div>
+  ${ps.length ? ps.map(it => { const d = it.dados; return `<article class="cartao item${d.aviso ? ' com-aviso' : ''}"><h3>🎟️ ${esc(d.nome)}${d.aviso ? ' ⚠️' : ''}</h3>${avisoHTML(it)}<div class="kv"><span><b>${d.data ? diaLongo(d.data) : 'sem dia ainda'}</b>${d.hora ? ' às ' + esc(d.hora) : ''}</span><span class="pilula ${d.reservado ? 'p-ok' : 'p-alerta'}">${d.reservado ? '✅ Reservado' : 'Falta comprar'}</span>${d.valor ? `<span>${esc(valorDe(it))}</span>` : ''}</div>
     ${d.endereco ? `<div class="mut">📍 ${esc(d.endereco)}</div>` : ''}${d.link ? `<a target="_blank" rel="noopener" href="${esc(d.link)}">🔗 Link</a>` : ''}${d.notas ? `<p class="mut" style="margin:4px 0 0;white-space:pre-wrap">${esc(d.notas)}</p>` : ''}${botoesItem(it)}</article>`; }).join('') : '<div class="cartao vazio">Nenhum passeio ainda. Coloque os lugares que vocês querem conhecer: dá para deixar sem dia e decidir depois.</div>'}</div>`;
   ligarAcoes();
 }
