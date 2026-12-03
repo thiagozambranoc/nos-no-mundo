@@ -238,7 +238,6 @@ function abaResumo() {
     : `<div class="par"><span>Total até agora</span><b>${fmt(t.total)}</b></div><p class="dica">Defina o orçamento máximo da viagem:</p>`;
   const docs = doTipo('documento').length, off = JSON.parse(localStorage.getItem('docsOffline') || '[]').filter(id => itens.some(i => i.id === id)).length;
   tela.innerHTML = `<section class="cartao hero"><span class="falta">${topo}</span><h2>${esc(V.nome)}</h2><span class="mut">${esc(V.destino || '')} · ${dataBR(V.inicio)} a ${dataBR(V.fim)} · ${dias.length} dias</span></section>
-  ${(() => { const av = itens.filter(i => i.dados.aviso); return av.length ? `<section class="cartao aviso-quadro"><h3>⚠️ Atenção (${av.length})</h3>${av.map(i => `<div class="lin3" data-irit="${i.tipo === 'voo' ? 'voos' : i.tipo === 'passeio' ? 'passeios' : i.tipo === 'evento' ? 'roteiro' : 'hospedagem'}"><b>${esc(nomeItem(i))}</b><span>${esc(i.dados.aviso)}</span></div>`).join('')}</section>` : ''; })()}
   <div class="painel">
     <article class="cartao bloco" data-ir="voos" tabindex="0" role="link"><h3>✈️ Próximo voo</h3>${vooHTML}</article>
     <article class="cartao bloco" data-ir="hospedagem" tabindex="0" role="link"><h3>🏨 Estadia</h3>${hotelHTML}</article>
