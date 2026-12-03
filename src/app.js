@@ -69,10 +69,55 @@ async function entrar(ev) {
 }
 $('lgForm').addEventListener('submit', entrar);
 
+
+/* ---------- Face ID (trava ao abrir o app) ---------- */
+const BIO_MIN = 5; // minutos fora do app até pedir o Face ID de novo
+const b64e = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const bioGuardado = () => { try { return JSON.parse(localStorage.getItem('nnmBio') || 'null'); } catch (_) { return null; } };
+const bioLigado = () => { const b = bioGuardado(); return !!(b && (!eu || b.u === eu.id)); };
+let travado = false, saiuEm = 0;
+async function bioDisponivel() { try { return !!(window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()); } catch (_) { return false; } }
+function travar() { travado = true; $('trava').hidden = false; $('trvMsg').textContent = ''; }
+function destravar() { travado = false; $('trava').hidden = true; }
+async function pedirFaceID() {
+  const b = bioGuardado(); if (!b) return destravar();
+  $('trvMsg').textContent = '';
+  try {
+    await navigator.credentials.get({ publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)), allowCredentials: [{ type: 'public-key', id: b64u(b.id) }], userVerification: 'required', timeout: 60000 } });
+    destravar();
+  } catch (e) { $('trvMsg').textContent = 'Toque no botão para tentar de novo.'; }
+}
+async function ligarFaceID() {
+  if (!(await bioDisponivel())) { alert('Este aparelho não tem Face ID disponível para o app. No iPhone, abra o Nós no Mundo pelo ícone da Tela de Início.'); return; }
+  try {
+    const c = await navigator.credentials.create({ publicKey: {
+      challenge: crypto.getRandomValues(new Uint8Array(32)),
+      rp: { name: 'Nós no Mundo' },
+      user: { id: new TextEncoder().encode(eu.id), name: eu.email, displayName: eu.email },
+      pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+      authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'preferred' },
+      timeout: 60000,
+    } });
+    localStorage.setItem('nnmBio', JSON.stringify({ u: eu.id, id: b64e(c.rawId) }));
+    alert('✅ Face ID ligado! A partir de agora o app pede o seu rosto ao abrir.');
+    if (!V) desenharInicio();
+  } catch (e) { if (e && e.name !== 'NotAllowedError') alert('Não deu para ligar o Face ID: ' + (e.message || e)); }
+}
+function desligarFaceID() { if (confirm('Desligar o Face ID neste celular? O app vai abrir direto, sem pedir o rosto.')) { localStorage.removeItem('nnmBio'); if (!V) desenharInicio(); } }
+function botaoBioHTML() { return window.PublicKeyCredential ? (bioLigado() ? `<button class="fantasma mini" id="bioBtn">🔒 Face ID ligado</button>` : `<button class="fantasma mini" id="bioBtn">🔒 Ativar Face ID</button>`) : ''; }
+$('trvBotao').onclick = pedirFaceID;
+$('trvSenha').onclick = async () => { localStorage.removeItem('nnmBio'); destravar(); await sb.auth.signOut(); };
+if (bioGuardado()) travar(); // cobre a tela antes de qualquer coisa aparecer
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { saiuEm = Date.now(); return; }
+  if (eu && bioLigado() && !travado && saiuEm && Date.now() - saiuEm > BIO_MIN * 60000) { travar(); pedirFaceID(); }
+});
+
 async function iniciar() {
   const { data } = await sb.auth.getSession();
-  if (!data.session) { $('login').hidden = false; $('topo').hidden = true; return; }
+  if (!data.session) { destravar(); $('login').hidden = false; $('topo').hidden = true; return; }
   eu = data.session.user; $('login').hidden = true; $('topo').hidden = false;
+  if (bioLigado()) { travar(); pedirFaceID(); } else destravar();
   await sb.rpc('aceitar_convites');
   await carregarViagens();
   rota();
@@ -162,10 +207,11 @@ function desenharInicio() {
     return `<article class="cartao vcard" data-v="${v.id}" data-foto="${esc(JSON.stringify(v.dados.capa || v.dados.foto || null))}" tabindex="0" role="link" aria-label="Abrir ${esc(v.nome)}"><span class="emoji" aria-hidden="true">${esc(v.dados.emoji || '🌎')}</span>
       <span class="falta">${txt}</span><h3>${esc(v.nome)}</h3><span class="mut">${esc(v.destino || '')}${v.inicio ? ' · ' + dataBR(v.inicio) + ' a ' + dataBR(v.fim) : ''}</span></article>`;
   }).join('') : `<div class="cartao vazio">Nenhuma viagem ainda.<br>Toque em <b>+ Nova viagem</b> para começar a primeira. 🌎</div>`}</div>
-  <p class="rodape-ini">${botaoPushHTML()}<button class="fantasma mini" id="sair">Sair</button></p>
+  <p class="rodape-ini">${botaoPushHTML()}${botaoBioHTML()}<button class="fantasma mini" id="sair">Sair</button></p>
   ${(() => { const f = (proxima && proxima.dados.foto) || fotoCasal(); const c = f ? (f.autor ? f : null) : FOTO_PADRAO; return c ? `<p class="credito">Foto de fundo: <a target="_blank" rel="noopener" href="${esc(c.link)}">${esc(c.autor)}</a> / Unsplash</p>` : ''; })()}`;
   $('novaV').onclick = () => formViagem();
-  $('sair').onclick = async () => { await sb.auth.signOut(); };
+  $('sair').onclick = async () => { localStorage.removeItem('nnmBio'); await sb.auth.signOut(); };
+  if ($('bioBtn')) $('bioBtn').onclick = () => bioLigado() ? desligarFaceID() : ligarFaceID();
   if ($('ativarPush')) $('ativarPush').onclick = ativarPush;
   tela.querySelectorAll('[data-foto]').forEach(async c => { const f = JSON.parse(c.dataset.foto); if (f) c.style.setProperty('--capa', `url("${await urlFoto(f)}")`); });
   tela.querySelectorAll('[data-v]').forEach(c => { const ir = () => location.hash = '#v/' + c.dataset.v; c.onclick = ir; c.onkeydown = e => { if (e.key === 'Enter') ir(); }; });
