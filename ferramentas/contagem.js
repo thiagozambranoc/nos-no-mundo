@@ -26,7 +26,7 @@ const hojeISO = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2,
 const dias = ini => Math.round((new Date(ini + 'T12:00:00Z') - new Date(hojeISO + 'T12:00:00Z')) / 864e5);
 
 const vapid = (get('config?chave=eq.push_vapid&select=valor')[0] || {}).valor;
-const viagens = get('viagens?select=id,nome,inicio,dados').filter(v => v.inicio && dias(v.inicio) >= 0 && dias(v.inicio) <= 90);
+const viagens = get('viagens?select=id,nome,inicio,dados').filter(v => v.inicio && !(v.dados && v.dados.cancelada) && dias(v.inicio) >= 0 && dias(v.inicio) <= 90);
 const membros = get('membros?select=viagem_id,user_id');
 const subs = get('push_inscricoes?desativado=eq.false&select=endpoint,user_id,inscricao');
 const saida = { hoje: hojeISO, viagens: [], enviados: 0, falhas: [] };

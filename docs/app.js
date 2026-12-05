@@ -135,7 +135,7 @@ async function rota() {
   if (!eu) return;
   const [, vid, ab] = (location.hash.match(/^#v\/([0-9a-f-]+)\/?(\w+)?/) || []);
   if (vid) {
-    if (!V || V.id !== vid) { V = viagens.find(v => v.id === vid); if (!V) { location.hash = ''; return; } await carregarItens(); }
+    if (!V || V.id !== vid) { V = viagens.find(v => v.id === vid); if (!V || (V.dados || {}).cancelada) { V = null; location.hash = ''; return; } await carregarItens(); }
     aba = ab || 'resumo'; desenharViagem();
   } else { V = null; if (canal) { sb.removeChannel(canal); canal = null; } desenharInicio(); }
   scrollTo(0, 0);
@@ -204,11 +204,12 @@ function desenharInicio() {
   document.body.classList.add('inicio'); $('voltar').hidden = true; $('marca').hidden = true; $('abas').hidden = true;
   $('tTitulo').textContent = 'Nós no Mundo'; $('tSub').textContent = 'nossa rota a dois';
   const h = hojeISO();
-  const proxima = viagens.find(v => (v.fim || '9') >= h) || viagens[0]; fundo(proxima ? proxima.dados.foto : null);
+  const proxima = viagens.find(v => (v.fim || '9') >= h && !(v.dados || {}).cancelada) || viagens[0]; fundo(proxima ? proxima.dados.foto : null);
   tela.innerHTML = `<div class="cab"><h2>Nossas viagens</h2><button id="novaV">+ Nova viagem</button></div>
   <div class="viagens">${viagens.length ? viagens.map(v => {
     const falta = v.inicio ? Math.ceil((new Date(v.inicio + 'T00:00:00') - new Date(h + 'T00:00:00')) / 864e5) : null;
     const txt = falta == null ? '' : falta > 1 ? `faltam ${falta} dias` : falta === 1 ? 'é amanhã! ✈️' : falta === 0 ? 'é hoje! ✈️' : (v.fim && v.fim >= h ? 'acontecendo agora 🌟' : 'já fomos 💛');
+    if ((v.dados || {}).cancelada) return `<article class="cartao vcard cancelada" data-foto="${esc(JSON.stringify(v.dados.capa || v.dados.foto || null))}" aria-label="${esc(v.nome)}: viagem cancelada"><span class="emoji" aria-hidden="true">${esc(v.dados.emoji || '🌎')}</span><span class="selo-cancelada">CANCELADA</span><h3>${esc(v.nome)}</h3><span class="mut">${esc(v.destino || '')}${v.inicio ? ' · ' + dataBR(v.inicio) + ' a ' + dataBR(v.fim) : ''}</span></article>`;
     return `<article class="cartao vcard" data-v="${v.id}" data-foto="${esc(JSON.stringify(v.dados.capa || v.dados.foto || null))}" tabindex="0" role="link" aria-label="Abrir ${esc(v.nome)}"><span class="emoji" aria-hidden="true">${esc(v.dados.emoji || '🌎')}</span>
       <span class="falta">${txt}</span><h3>${esc(v.nome)}</h3><span class="mut">${esc(v.destino || '')}${v.inicio ? ' · ' + dataBR(v.inicio) + ' a ' + dataBR(v.fim) : ''}</span></article>`;
   }).join('') : `<div class="cartao vazio">Nenhuma viagem ainda.<br>Toque em <b>+ Nova viagem</b> para começar a primeira. 🌎</div>`}</div>
