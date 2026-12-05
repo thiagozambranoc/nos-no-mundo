@@ -150,7 +150,7 @@ async function carregarViagens() {
 }
 async function carregarItens() {
   const { data } = await sb.from('itens').select('*').eq('viagem_id', V.id);
-  itens = data || [];
+  itens = data || []; setTimeout(localizarLugares, 1500);
   if (canal) sb.removeChannel(canal);
   let t = null;
   canal = sb.channel('itens-' + V.id).on('postgres_changes', { event: '*', schema: 'public', table: 'itens', filter: 'viagem_id=eq.' + V.id }, () => {
@@ -272,7 +272,7 @@ function balde(it) {
 }
 function totaisGastos() {
   const t = { antes: 0, falta: 0, la: 0, linhas: { antes: [], falta: [], la: [] } };
-  itens.filter(i => i.tipo !== 'documento' && i.tipo !== 'cambio').forEach(it => {
+  itens.filter(i => i.tipo !== 'documento' && i.tipo !== 'cambio' && i.tipo !== 'lugar').forEach(it => {
     const v = it.tipo === 'gasto' ? emReal(it.dados.valor, it.dados.moeda) : valorItem(it);
     if (v) { const b = balde(it); t[b] += v; t.linhas[b].push([it, v]); }
     const tx = emReal(it.dados.taxa_local, it.dados.moeda);
@@ -426,12 +426,50 @@ function abaPasseios() {
   const ps = doTipo('passeio').sort((a, b) => ((a.dados.data || '9') + (a.dados.hora || '')).localeCompare((b.dados.data || '9') + (b.dados.hora || '')));
   tela.innerHTML = `<div class="cab"><h2>Passeios</h2><button data-novo="passeio">+ Passeio</button></div><div class="lista">
   ${ps.length ? ps.map(it => { const d = it.dados; return `<article class="cartao item${d.aviso ? ' com-aviso' : ''}"><h3>🎟️ ${esc(d.nome)}${d.aviso ? ' ⚠️' : ''}</h3>${avisoHTML(it)}<div class="kv"><span><b>${d.data ? diaLongo(d.data) : 'sem dia ainda'}</b>${d.hora ? ' às ' + esc(d.hora) : ''}</span><span class="pilula ${d.reservado ? 'p-ok' : 'p-alerta'}">${d.reservado ? '✅ Reservado' : 'Falta comprar'}</span>${d.valor ? `<span>${esc(valorDe(it))}</span>` : ''}</div>
-    ${d.endereco ? `<div class="mut">📍 ${esc(d.endereco)}</div>` : ''}${d.link ? `<a target="_blank" rel="noopener" href="${esc(d.link)}">🔗 Link</a>` : ''}${d.notas ? `<p class="mut" style="margin:4px 0 0;white-space:pre-wrap">${esc(d.notas)}</p>` : ''}${botoesItem(it)}</article>`; }).join('') : '<div class="cartao vazio">Nenhum passeio ainda. Coloque os lugares que vocês querem conhecer: dá para deixar sem dia e decidir depois.</div>'}</div>`;
-  ligarAcoes();
+    ${d.endereco ? `<div class="mut">📍 ${esc(d.endereco)}</div>` : ''}${d.link ? `<a target="_blank" rel="noopener" href="${esc(d.link)}">🔗 Link</a>` : ''}${d.notas ? `<p class="mut" style="margin:4px 0 0;white-space:pre-wrap">${esc(d.notas)}</p>` : ''}${botoesItem(it)}</article>`; }).join('') : '<div class="cartao vazio">Nenhum passeio ainda. Coloque os lugares que vocês querem conhecer: dá para deixar sem dia e decidir depois.</div>'}</div>
+  ${lugaresHTML()}`;
+  ligarAcoes(); ligarLugares();
+}
+/* ---- Lugares salvos (Google Maps da Marina), por categoria ---- */
+let filtroLugar = '';
+const emojiLugar = d => CAT_LUGAR[d.categoria] || '📌';
+const linkLugar = it => it.dados.link || gmaps(it);
+function lugaresHTML() {
+  const ls = doTipo('lugar'); if (!ls.length) return `<div class="cab" style="margin-top:22px"><h2>📌 Lugares salvos</h2><button class="fantasma" data-novo="lugar">+ Lugar</button></div><div class="cartao vazio">Os lugares que vocês salvarem aparecem aqui, por categoria, e no mapa.</div>`;
+  const cats = Object.keys(CAT_LUGAR).filter(c => ls.some(l => l.dados.categoria === c));
+  const vis = ls.filter(l => !filtroLugar || l.dados.categoria === filtroLugar);
+  const feitos = ls.filter(l => l.dados.visitado).length;
+  return `<div class="cab" style="margin-top:22px"><h2>📌 Lugares salvos</h2><button class="fantasma" data-novo="lugar">+ Lugar</button></div>
+  <p class="dica" style="margin-top:-6px">${ls.length} lugares · ${feitos} visitados. Toque numa categoria para filtrar.</p>
+  <div class="chips"><button class="chip${filtroLugar ? '' : ' on'}" data-cat="">Todos</button>${cats.map(c => `<button class="chip${filtroLugar === c ? ' on' : ''}" data-cat="${esc(c)}">${CAT_LUGAR[c]} ${esc(c)} <small>${ls.filter(l => l.dados.categoria === c).length}</small></button>`).join('')}</div>
+  ${cats.filter(c => !filtroLugar || c === filtroLugar).map(c => `<h3 class="cat-lugar">${CAT_LUGAR[c]} ${esc(c)}</h3><div class="lista">${vis.filter(l => l.dados.categoria === c).sort((a, b) => (a.dados.nome || '').localeCompare(b.dados.nome || '')).map(it => { const d = it.dados;
+    return `<article class="cartao item lugar${d.visitado ? ' visitado' : ''}"><h3>${emojiLugar(d)} ${esc(d.nome)}${d.visitado ? ' <span class="pilula p-ok">✓ fomos</span>' : ''}</h3>${d.notas ? `<p class="nota-lugar">“${esc(d.notas)}”${d.quem ? ` <span class="mut">— ${esc(d.quem)}</span>` : ''}</p>` : ''}${d.endereco && d.endereco !== d.nome ? `<div class="mut">📍 ${esc(d.endereco)}</div>` : ''}
+    <div class="acoes lugar-acoes"><a class="botao mini" target="_blank" rel="noopener" href="${esc(linkLugar(it))}">🗺️ Google Maps</a><a class="botao fantasma mini" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(d.lat ? d.lat + ',' + d.lon : (d.endereco || d.nome))}">🧭 Como chegar</a>${d.lat ? `<button class="fantasma mini" data-verlugar="${it.id}">📍 Ver no mapa</button>` : ''}<button class="fantasma mini" data-fomos="${it.id}">${d.visitado ? '↩️ Desmarcar' : '✅ Fomos'}</button><button class="fantasma mini" data-ed="${it.id}">Editar</button><button class="fantasma mini" data-del="${it.id}">Apagar</button></div></article>`; }).join('')}</div>`).join('')}`;
+}
+function ligarLugares() {
+  tela.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { filtroLugar = b.dataset.cat; abaPasseios(); });
+  tela.querySelectorAll('[data-fomos]').forEach(b => b.onclick = async () => { const it = itens.find(i => i.id === b.dataset.fomos); const dados = { ...it.dados, visitado: !it.dados.visitado };
+    it.dados = dados; abaPasseios(); await sb.from('itens').update({ dados }).eq('id', it.id); });
+  tela.querySelectorAll('[data-verlugar]').forEach(b => b.onclick = () => { focoLugar = b.dataset.verlugar; location.hash = `#v/${V.id}/mapa`; });
+}
+/* lugares importados sem coordenada: o próprio celular procura no mapa (OpenStreetMap), 1 por segundo, e guarda */
+let localizando = false, focoLugar = null;
+async function localizarLugares() {
+  if (localizando || !V) return; const vid = V.id;
+  const falta = doTipo('lugar').filter(l => !l.dados.lat && !l.dados.geo_tentou); if (!falta.length) return;
+  localizando = true;
+  for (const it of falta) {
+    if (!V || V.id !== vid) break;
+    const g = await geocodificar(it.dados.busca || it.dados.endereco || it.dados.nome);
+    const dados = { ...it.dados, ...g, geo_tentou: true }; it.dados = dados;
+    await sb.from('itens').update({ dados }).eq('id', it.id);
+    await new Promise(r => setTimeout(r, 1100));
+  }
+  localizando = false; if (V && V.id === vid && (aba === 'mapa' || aba === 'passeios')) desenharViagem(true);
 }
 
 /* ---- Gastos ---- */
-const NOME_TIPO = { rota: '🛣️', cambio: '💵', voo: '✈️', hospedagem: '🏨', carro: '🚗', passeio: '🎟️', evento: '📍', gasto: '💳' };
+const NOME_TIPO = { lugar: '📌', rota: '🛣️', cambio: '💵', voo: '✈️', hospedagem: '🏨', carro: '🚗', passeio: '🎟️', evento: '📍', gasto: '💳' };
 const nomeItem = it => { const d = it.dados; return it.tipo === 'cambio' ? `Compra de dólar · ${d.quem || ''} (US$ ${Number(d.usd || 0).toLocaleString('pt-BR')})` : it.tipo === 'voo' ? `Voo ${d.origem}→${d.destino}${d.localizador ? ' · ' + d.localizador : ''}` : d.nome || d.titulo || d.descricao || d.locadora || 'Item'; };
 function metaDolarHTML() {
   const meta = Number(V.dados.meta_usd) || 0, cs = doTipo('cambio');
@@ -529,7 +567,7 @@ function abaMapa() {
   <h3 style="margin-top:16px">📍 Paradas (${ps.length})</h3><div class="lista">${ps.map((h, k) => { const d = h.dados, n = d.checkin && d.checkout ? Math.round((new Date(d.checkout.slice(0, 10)) - new Date(d.checkin.slice(0, 10))) / 864e5) : null;
     return `<article class="cartao item parada"><div class="par"><span><span class="num">${k + 1}</span> <b>${esc(d.nome)}</b></span>${n ? `<span class="mut">${n} ${n === 1 ? 'noite' : 'noites'}</span>` : ''}</div><div class="kv"><span>${dataBR(d.checkin)} → ${dataBR(d.checkout)}</span><span>${esc(d.endereco || '')}</span></div>
     <div class="acoes"><button class="fantasma pq" data-foco="${k}">Ver no mapa</button><a class="botao fantasma pq" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(d.endereco || d.lat + ',' + d.lon)}">Como chegar (Google Maps)</a></div></article>`; }).join('') || '<div class="cartao vazio">Os hotéis com endereço aparecem aqui.</div>'}</div>
-  <p class="dica">Os passeios e programações com endereço também aparecem no mapa.</p>`;
+  <p class="dica">Os passeios, programações e lugares salvos (📌 com o emoji da categoria) também aparecem no mapa.${doTipo('lugar').some(l => !l.dados.lat && !l.dados.geo_tentou) ? ' Localizando os lugares salvos no mapa… (só na primeira vez)' : ''}</p>`;
   if (mapa) { mapa.remove(); mapa = null; }
   mapa = L.map('mapa'); L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(mapa);
   const pts = [], marcas = [];
@@ -543,9 +581,11 @@ function abaMapa() {
   const cor = { passeio: '🎟️', evento: '📍', carro: '🚗' };
   itens.filter(i => i.tipo !== 'hospedagem' && i.dados.lat && i.dados.lon).forEach(i => {
     const nome = i.dados.nome || i.dados.titulo || i.dados.locadora || '';
-    L.marker([i.dados.lat, i.dados.lon], { icon: L.divIcon({ html: `<div style="font-size:24px;line-height:1">${cor[i.tipo] || '📍'}</div>`, className: '', iconSize: [26, 26], iconAnchor: [13, 24] }), title: nome }).addTo(mapa)
-      .bindPopup(`<b>${esc(nome)}</b><br>${esc(i.dados.endereco || '')}<br><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(i.dados.endereco || i.dados.lat + ',' + i.dados.lon)}">Como chegar</a>`);
-    pts.push([i.dados.lat, i.dados.lon]);
+    const ehLugar = i.tipo === 'lugar', em = ehLugar ? emojiLugar(i.dados) : (cor[i.tipo] || '📍');
+    const mk = L.marker([i.dados.lat, i.dados.lon], { icon: L.divIcon({ html: `<div class="pino-lugar${ehLugar && i.dados.visitado ? ' ok' : ''}">${em}</div>`, className: '', iconSize: [26, 26], iconAnchor: [13, 24] }), title: nome }).addTo(mapa)
+      .bindPopup(`<b>${esc(nome)}</b>${ehLugar && i.dados.notas ? `<br><i>“${esc(i.dados.notas)}”</i>` : ''}<br>${esc(ehLugar ? (i.dados.categoria || '') : (i.dados.endereco || ''))}<br>${ehLugar ? `<a target="_blank" rel="noopener" href="${esc(linkLugar(i))}">Abrir no Google Maps</a> · ` : ''}<a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(i.dados.lat + ',' + i.dados.lon)}">Como chegar</a>`);
+    if (focoLugar === i.id) setTimeout(() => { mapa.setView([i.dados.lat, i.dados.lon], 16); mk.openPopup(); focoLugar = null; }, 250);
+    if (!ehLugar) pts.push([i.dados.lat, i.dados.lon]);
   });
   // foca na região principal (um hotel muito longe, como o de Bogotá, não esmaga o mapa)
   const med = a => a.slice().sort((x, y) => x - y)[Math.floor(a.length / 2)];
@@ -592,7 +632,7 @@ async function abaMais() {
 }
 
 /* ---------- formulários ---------- */
-const TITULOS = { rota: 'rota de carro', cambio: 'compra de dólar', voo: 'voo', hospedagem: 'hospedagem', passeio: 'passeio', evento: 'programação', gasto: 'gasto', carro: 'aluguel de carro' };
+const TITULOS = { lugar: 'lugar salvo', rota: 'rota de carro', cambio: 'compra de dólar', voo: 'voo', hospedagem: 'hospedagem', passeio: 'passeio', evento: 'programação', gasto: 'gasto', carro: 'aluguel de carro' };
 function campoHTML([k, rot, tp, extra], d) {
   const v = d[k] ?? '', id = 'c_' + k;
   if (tp === 'textarea') return `<label for="${id}">${rot}</label><textarea id="${id}">${esc(v)}</textarea>`;

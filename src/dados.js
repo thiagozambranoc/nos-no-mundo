@@ -102,5 +102,12 @@ const CAMPOS = {
     ['onde', 'Onde comprou', 'text', 'Ex.: casa de câmbio, banco, Wise'], ['quem', 'Quem comprou', 'select', ['Thiago', 'Marina']], ['notas', 'Observações', 'textarea'],
   ],
 };
+/* Lugares salvos (ex.: importados do Google Maps da Marina) */
+const CAT_LUGAR = { 'Pontos turísticos': '🗽', 'Museus': '🏛️', 'Parques': '🌳', 'Filmes e séries': '🎬', 'Fotos': '📸', 'Rooftops grátis': '🏙️', 'Comida barata': '🍕', 'Restaurantes': '🍽️', 'Compras': '🛍️', 'Outros': '📌' };
+CAMPOS.lugar = [
+  ['nome', 'Lugar', 'text', 'Ex.: Prince Street Pizza'], ['categoria', 'Categoria', 'select', Object.keys(CAT_LUGAR)],
+  ['endereco', 'Endereço (para o mapa)', 'text'], ['link', 'Link do Google Maps', 'url'], ['notas', 'Anotação', 'textarea'],
+  ['visitado', 'Já fomos', 'check'],
+];
 const DOC_CATEGORIAS = ['Passagem', 'Hospedagem', 'Aluguel de carro', 'Seguro viagem', 'Passaporte / visto', 'Ingresso', 'Outro'];
 const EMOJIS = ['🗽', '🏞️', '🏖️', '🏔️', '🗼', '🏛️', '🌴', '🎡', '🏙️', '🌋', '🛳️', '🌎', '❄️'];

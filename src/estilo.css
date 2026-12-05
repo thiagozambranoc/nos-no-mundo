@@ -156,3 +156,13 @@ body.inicio #topo span{font:italic 600 18px Fraunces,Georgia,serif;color:var(--s
 .trava-caixa .sub{margin:-12px 0 8px;color:var(--sol2);font-family:Fraunces,serif;font-style:italic;font-size:18px}
 #trvBotao{width:100%;min-height:52px;font-size:17px}
 #trvMsg{min-height:1.5em;margin:0}
+
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;min-height:36px;padding:0 12px;border-radius:999px;background:var(--card);color:var(--ink);border:1px solid var(--linha);font-size:14px;font-weight:600}
+.chip.on{background:linear-gradient(90deg,#ffe08a,#e9a93a);color:#1b1205;border-color:transparent}.chip small{opacity:.7;margin-left:2px}
+.cat-lugar{margin:16px 0 8px;font-size:18px}
+.nota-lugar{margin:2px 0 4px;font-style:italic;color:var(--sol2,#ffd84d)}
+.lugar.visitado{opacity:.6}
+.pino-lugar{font-size:22px;line-height:1;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}.pino-lugar.ok{opacity:.55}
+.lugar-acoes{gap:6px!important}.lugar-acoes .mini,.lugar-acoes a.mini{min-height:34px;padding:0 11px;font-size:13px}
+.item.lugar h3{font-size:17px}.item.lugar{gap:2px}
