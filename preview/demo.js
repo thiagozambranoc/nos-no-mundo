@@ -13,5 +13,5 @@ function q(tab){const st={op:'select',f:{}};const b={
   res({data:st.single?out[0]:JSON.parse(JSON.stringify(out)),error:null,count:2})}catch(e){rej&&rej(e)}}};return b}
 window.supabase={createClient(){return{auth:{getSession:async()=>({data:{session:{user:{id:'demo',email:'demo'}}}}),onAuthStateChange(){},signOut:async()=>{},signUp:async()=>({}),signInWithPassword:async()=>({})},
  rpc:async()=>({data:0}),from:q,channel(){return{on(){return this},subscribe(){return this}}},removeChannel(){},
- storage:{from(){return{createSignedUrl:async()=>({data:null}),upload:async()=>({error:{message:'No preview não dá para enviar arquivos'}}),remove:async()=>({})}}}}}};
+ storage:{from(){return{createSignedUrl:async()=>({data:null}),createSignedUrls:async()=>({data:[]}),upload:async()=>({error:{message:'No preview não dá para enviar arquivos'}}),remove:async()=>({})}}}}}};
 })();

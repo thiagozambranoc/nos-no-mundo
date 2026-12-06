@@ -273,7 +273,7 @@ function balde(it) {
 }
 function totaisGastos() {
   const t = { antes: 0, falta: 0, la: 0, linhas: { antes: [], falta: [], la: [] } };
-  itens.filter(i => i.tipo !== 'documento' && i.tipo !== 'cambio' && i.tipo !== 'lugar').forEach(it => {
+  itens.filter(i => i.tipo !== 'documento' && i.tipo !== 'cambio' && i.tipo !== 'lugar' && i.tipo !== 'sugestao').forEach(it => {
     const v = it.tipo === 'gasto' ? emReal(it.dados.valor, it.dados.moeda) : valorItem(it);
     if (v) { const b = balde(it); t[b] += v; t.linhas[b].push([it, v]); }
     const tx = emReal(it.dados.taxa_local, it.dados.moeda);
@@ -428,8 +428,57 @@ function abaPasseios() {
   tela.innerHTML = `<div class="cab"><h2>Passeios</h2><button data-novo="passeio">+ Passeio</button></div><div class="lista">
   ${ps.length ? ps.map(it => { const d = it.dados; return `<article class="cartao item${d.aviso ? ' com-aviso' : ''}"><h3>🎟️ ${esc(d.nome)}${d.aviso ? ' ⚠️' : ''}</h3>${avisoHTML(it)}<div class="kv"><span><b>${d.data ? diaLongo(d.data) : 'sem dia ainda'}</b>${d.hora ? ' às ' + esc(d.hora) : ''}</span><span class="pilula ${d.reservado ? 'p-ok' : 'p-alerta'}">${d.reservado ? '✅ Reservado' : 'Falta comprar'}</span>${d.valor ? `<span>${esc(valorDe(it))}</span>` : ''}</div>
     ${d.endereco ? `<div class="mut">📍 ${esc(d.endereco)}</div>` : ''}${d.link ? `<a target="_blank" rel="noopener" href="${esc(d.link)}">🔗 Link</a>` : ''}${d.notas ? `<p class="mut" style="margin:4px 0 0;white-space:pre-wrap">${esc(d.notas)}</p>` : ''}${botoesItem(it)}</article>`; }).join('') : '<div class="cartao vazio">Nenhum passeio ainda. Coloque os lugares que vocês querem conhecer: dá para deixar sem dia e decidir depois.</div>'}</div>
-  ${lugaresHTML()}`;
-  ligarAcoes(); ligarLugares();
+  ${sugestoesHTML()}${lugaresHTML()}`;
+  ligarAcoes(); ligarLugares(); ligarSugestoes();
+}
+/* ---- Sugestões do roteiro (dia a dia, com fotos) ---- */
+const abertasSug = new Set();
+const CID_SUG = { ny: '🗽', newport: '⛵', boston: '🦞', philly: '🔔', dc: '🏛️' };
+function rotaSug(d) {
+  const ps = []; d.paradas.forEach(p => { if (p.endereco && ps[ps.length - 1] !== p.endereco) ps.push(p.endereco); });
+  if (ps.length < 2) return '';
+  let u = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(ps[0])}&destination=${encodeURIComponent(ps[ps.length - 1])}`;
+  if (ps.length > 2) u += '&waypoints=' + encodeURIComponent(ps.slice(1, -1).slice(0, 8).join('|'));
+  return u + '&travelmode=' + (d.modo === 'driving' ? 'driving' : 'walking');
+}
+function sugestoesHTML() {
+  const ss = doTipo('sugestao').sort((a, b) => (a.dados.data || '').localeCompare(b.dados.data || ''));
+  if (!ss.length) return '';
+  return `<div class="cab" style="margin-top:22px"><h2>💡 Sugestões do roteiro</h2></div>
+  <p class="dica" style="margin-top:-6px">Um dia por cartão, com horários, fotos, pausas e a rota pronta no Google Maps. Toque num dia para abrir. Gostou? <b>📅 Colocar no Roteiro</b> passa o dia para a aba Roteiro.</p>
+  <div class="lista">${ss.map(it => { const d = it.dados, e = d.estrada;
+    const li = xs => (xs || []).map(x => `<li>${esc(x)}</li>`).join('');
+    let n = 0;
+    const ps = d.paradas.map(p => p.tipo === 'parada' ? (n++, `<li class="sg-parada${p.marina ? ' marina' : ''}"><span class="sg-num">${n}</span><img class="sg-th" data-foto="${esc(p.foto)}" alt=""><div><div class="sg-hora">${esc(p.hora)}${p.preco ? ` · <span class="sg-preco">${esc(p.preco)}</span>` : ''}</div><b>${esc(p.nome)}</b>${p.marina ? ' <span class="sg-tagm">salvo pela Marina</span>' : ''}<p>${esc(p.texto)}</p>${p.endereco ? `<a class="sg-lk" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.endereco)}">📍 Ver no mapa</a>` : ''}</div></li>`)
+      : `<li class="sg-mini ${p.tipo}"><span>${{ saida: '🚪', volta: '🏨', pausa: '💕' }[p.tipo]}</span><span class="sg-hora">${esc(p.hora)}</span><b>${esc(p.nome)}</b>${p.texto ? `<span class="mut">· ${esc(p.texto)}</span>` : ''}</li>`).join('');
+    const est = e ? `<div class="sg-estrada"><b>🚗 Guia de estrada</b><div class="sg-eg"><span><small>Saída</small>${esc(e.saida)}</span><span><small>Chegada</small>${esc(e.chegada)}</span><span><small>Distância</small>${esc(e.dist)}</span></div>
+      <h5>🛣️ Rota recomendada</h5><p>${esc(e.rota)}</p><h5>💵 Pedágios</h5><ul>${li(e.pedagios)}</ul><h5>☕ Paradas</h5><ul>${li(e.paradas)}</ul><h5>⛽ Combustível</h5><p>${esc(e.combustivel)}</p></div>` : '';
+    const rt = rotaSug(d);
+    return `<details class="cartao sg-dia" data-sug="${it.id}"${abertasSug.has(it.id) ? ' open' : ''}><summary><img class="sg-capa" data-foto="${esc(d.capa)}" alt=""><span class="sg-sum"><small>${CID_SUG[d.cidade] || ''} ${esc(d.rotulo)}${d.aplicado ? ' · ✓ no Roteiro' : ''}</small><b>${esc(d.titulo)}</b></span></summary>
+    ${d.clima ? `<p class="sg-clima">❄️ ${esc(d.clima)}</p>` : ''}<div class="sg-transp">${esc(d.transp)}</div>${est}<ol class="sg-lista">${ps}</ol>
+    <div class="acoes">${rt ? `<a class="botao pq" target="_blank" rel="noopener" href="${rt}">🗺️ Rota do dia no Google Maps</a>` : ''}<button class="fantasma pq" data-aplicar="${it.id}">${d.aplicado ? '✓ Já está no Roteiro' : '📅 Colocar no Roteiro'}</button></div></details>`; }).join('')}</div>
+  <p class="dica">Fotos: Unsplash. Preços de 2026, aproximados.</p>`;
+}
+async function fotosSug(raiz) {
+  const imgs = [...raiz.querySelectorAll('img[data-foto]')].filter(i => !i.src && i.dataset.foto);
+  const falta = [...new Set(imgs.map(i => i.dataset.foto).filter(c => !(assinadas[c] && assinadas[c].ate > Date.now() + 864e5)))];
+  if (falta.length) { const { data } = await sb.storage.from('docs').createSignedUrls(falta, 7 * 864e5 / 1000);
+    (data || []).forEach(x => { if (x.signedUrl) assinadas[x.path] = { url: x.signedUrl, ate: Date.now() + 7 * 864e5 }; });
+    try { localStorage.setItem('fotosAssinadas', JSON.stringify(assinadas)); } catch (_) {} }
+  imgs.forEach(i => { const c = assinadas[i.dataset.foto]; if (c) i.src = c.url; });
+}
+function ligarSugestoes() {
+  const caixa = tela.querySelectorAll('.sg-dia'); if (!caixa.length) return;
+  fotosSug({ querySelectorAll: q => [...tela.querySelectorAll('.sg-capa')] });
+  caixa.forEach(dt => { if (dt.open) fotosSug(dt); dt.ontoggle = () => { if (dt.open) { abertasSug.add(dt.dataset.sug); fotosSug(dt); } else abertasSug.delete(dt.dataset.sug); }; });
+  tela.querySelectorAll('[data-aplicar]').forEach(b => b.onclick = async () => {
+    const it = itens.find(i => i.id === b.dataset.aplicar), d = it.dados; if (d.aplicado) return;
+    if (!confirm(`Colocar o dia ${d.rotulo} no Roteiro? Vão entrar ${d.paradas.filter(p => p.tipo !== 'saida' && p.tipo !== 'volta').length} programações.`)) return;
+    b.disabled = true; b.textContent = 'Colocando…';
+    const novos = d.paradas.filter(p => p.tipo !== 'saida' && p.tipo !== 'volta').map(p => ({ viagem_id: V.id, tipo: 'evento', dados: { titulo: (p.tipo === 'pausa' ? '💕 ' : '') + p.nome, data: d.data, hora: p.hora, endereco: p.endereco || '', notas: [p.texto, p.preco ? 'Preço: ' + p.preco : ''].filter(Boolean).join('\n'), sugestao: it.id } }));
+    const { error } = await sb.from('itens').insert(novos); if (error) { alert('Não deu: ' + error.message); b.disabled = false; return; }
+    const dados = { ...d, aplicado: true }; await sb.from('itens').update({ dados }).eq('id', it.id); await carregarItensSilencioso();
+  });
 }
 /* ---- Lugares salvos (Google Maps da Marina), por categoria ---- */
 let filtroLugar = '';
@@ -440,7 +489,7 @@ function lugaresHTML() {
   const cats = Object.keys(CAT_LUGAR).filter(c => ls.some(l => l.dados.categoria === c));
   const vis = ls.filter(l => !filtroLugar || l.dados.categoria === filtroLugar);
   const feitos = ls.filter(l => l.dados.visitado).length;
-  return `<div class="cab" style="margin-top:22px"><h2>📌 Lugares salvos</h2><button class="fantasma" data-novo="lugar">+ Lugar</button></div>
+  return `<div class="cab" style="margin-top:22px"><h2>💡 Lugares salvos da Marina</h2><button class="fantasma" data-novo="lugar">+ Lugar</button></div>
   <p class="dica" style="margin-top:-6px">${ls.length} lugares · ${feitos} visitados. Toque numa categoria para filtrar.</p>
   <div class="chips"><button class="chip${filtroLugar ? '' : ' on'}" data-cat="">Todos</button>${cats.map(c => `<button class="chip${filtroLugar === c ? ' on' : ''}" data-cat="${esc(c)}">${CAT_LUGAR[c]} ${esc(c)} <small>${ls.filter(l => l.dados.categoria === c).length}</small></button>`).join('')}</div>
   ${cats.filter(c => !filtroLugar || c === filtroLugar).map(c => `<h3 class="cat-lugar">${CAT_LUGAR[c]} ${esc(c)}</h3><div class="lista">${vis.filter(l => l.dados.categoria === c).sort((a, b) => (a.dados.nome || '').localeCompare(b.dados.nome || '')).map(it => { const d = it.dados;
